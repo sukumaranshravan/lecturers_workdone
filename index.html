@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📘%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#33479c">
 <title>Lecturer Duty Register</title>
 <style>
 :root{--bg:#f3f5f2;--card:#fff;--ink:#1d2a26;--mute:#66736e;--line:#d6ddd8;--accent:#1f6f5c;--accent-ink:#fff;--warn:#b3402a;--soft:#e4efe9}
@@ -67,10 +69,128 @@ body.ro #staff td button,body.ro #lect td button,body.ro #labList td button{disp
 .bill td{height:24px}.bill td.c{text-align:center}.bill .nw{white-space:nowrap}
 .bill .lbl{font-weight:700;font-size:11px}.bill .cert{font-size:10px;line-height:1.35}.bill .sig{height:56px;vertical-align:top;font-size:11px}
 @media print{@page{size:A4 landscape;margin:0}header,nav,.noprint,button{display:none!important}body{background:#fff;color:#000}main{padding:0;max-width:none}.card{border:0;padding:0;margin:0}section{display:none}section.on{display:block}.paper{padding:9mm;min-width:0}.bill tr{page-break-inside:avoid}}
+
+/* ---- visual theme (screen only; the printed bill is untouched) ---- */
+@media screen{
+:root{--bg:#f5f6fa;--card:#ffffff;--ink:#171d33;--mute:#5a6382;--line:#dadeea;--accent:#33479c;--accent-ink:#ffffff;--soft:#e4e8f8;--field:#fbfbfe}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.55}
+header{max-width:none;margin:0;padding:28px max(20px,calc((100% - 1000px)/2 + 20px)) 16px;display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:end;border-bottom:3px double var(--accent)}
+h1,h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;color:var(--ink)}
+h1{grid-column:1;font-size:29px;font-weight:700;letter-spacing:-.01em;line-height:1.15;margin:0 0 4px}
+header p{grid-column:1;color:var(--mute);font-size:14px;max-width:60ch}
+#syncStat{grid-column:2;grid-row:1/3;align-self:end;justify-self:end;margin:0!important;font-size:13px;display:flex;align-items:center;gap:8px;max-width:320px;text-align:left}
+#syncStat:empty{display:none}
+#syncStat::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:none;margin:0;padding:0 max(14px,calc((100% - 1000px)/2 + 6px));gap:2px;position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+nav::-webkit-scrollbar{display:none}
+nav button{padding:13px 15px;white-space:nowrap;font-weight:500;border-radius:0;border-bottom:3px solid transparent;margin-bottom:-1px}
+nav button:hover{color:var(--ink)}
+nav button.on{color:var(--ink);font-weight:650;border-bottom-color:var(--accent)}
+main{padding-top:22px}
+.card{border-radius:10px;padding:20px 22px;box-shadow:none}
+h2{font-size:19px;font-weight:600;margin:0 0 14px}
+label{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:5px}
+.checks label{font-size:14px;font-weight:500;color:var(--ink);padding:6px 14px;border:1px solid var(--line);background:var(--field)}
+.checks input{padding:0;accent-color:var(--accent)}
+.checks label:has(input:checked){background:var(--soft);border-color:var(--accent);font-weight:600}
+.checks label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:10px 12px;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+button.btn{border-radius:6px;padding:10px 20px;font-weight:600;letter-spacing:.01em}
+button.btn:hover{filter:brightness(.92)}
+button.btn:active{transform:translateY(1px)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.ghost:hover{filter:none;background:var(--soft);border-color:var(--accent)}
+button.edit,button.del,button.link{border-radius:5px;padding:4px 9px;font-size:13px;font-weight:500}
+button.edit:hover,button.link:hover{background:var(--soft);text-decoration:none}
+button.del:hover{background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.card table:not(.bill){border-collapse:separate;border-spacing:0}
+.card table:not(.bill) th{font-size:13px;font-weight:600;color:var(--mute);padding:9px 12px;border-bottom:2px solid var(--line);white-space:nowrap}
+.card table:not(.bill) td{padding:11px 12px;border-bottom:1px solid var(--line)}
+.card table:not(.bill) tbody tr:last-child td{border-bottom:0}
+.card table:not(.bill) td:first-child{white-space:nowrap}
+.card table:not(.bill) tbody tr:hover td{background:color-mix(in srgb,var(--soft) 55%,transparent)}
+.tag{white-space:nowrap;background:var(--soft);border-radius:999px;padding:1px 10px;font-size:13px;font-weight:500;margin:2px 3px 2px 0}
+.empty{text-align:center;padding:20px 12px;border:1px dashed var(--line);border-radius:8px}
+.checks .empty{padding:8px 14px}
+.per{border-radius:8px;background:var(--field)}
+.per .checks label{background:var(--card)}
+.perhead{margin-bottom:6px}
+.msg:not(:empty){border-left:3px solid currentColor;background:var(--bg);border-radius:4px;padding:8px 12px}
+.lockmsg{border-left:3px solid var(--accent);background:var(--soft);border-radius:6px}
+.tools{gap:10px}
+.row{align-items:end}
+#bKind,#lBatch{flex-wrap:nowrap;gap:6px}
+#bKind label,#lBatch label{padding:6px 11px;gap:5px;white-space:nowrap}
+#repOut:has(.paper){background:transparent;border-color:transparent;padding:2px}
+.paper{border-radius:3px;box-shadow:0 1px 0 var(--line),0 10px 28px rgba(0,0,0,.16)}
+@media (max-width:640px){
+ header{grid-template-columns:1fr;padding-top:20px}
+ h1{font-size:24px}
+ #syncStat{grid-column:1;grid-row:auto;justify-self:start;margin-top:10px!important;max-width:none}
+ .card{padding:16px}
+ main{padding-left:14px;padding-right:14px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+}
+@media screen and (prefers-color-scheme:dark){
+:root{--bg:#10131f;--card:#181c2e;--ink:#e6e9f6;--mute:#9aa3c4;--line:#2a3050;--accent:#93a4ff;--accent-ink:#10142b;--soft:#242b55;--field:#13172a}
+}
+
+/* ---- interactive layer ---- */
+@media screen{
+:root[data-theme=light]{--bg:#f5f6fa;--card:#ffffff;--ink:#171d33;--mute:#5a6382;--line:#dadeea;--accent:#33479c;--accent-ink:#ffffff;--soft:#e4e8f8;--field:#fbfbfe}
+:root[data-theme=dark]{--bg:#10131f;--card:#181c2e;--ink:#e6e9f6;--mute:#9aa3c4;--line:#2a3050;--accent:#93a4ff;--accent-ink:#10142b;--soft:#242b55;--field:#13172a}
+header{position:relative}
+.themebtn{position:absolute;top:16px;right:max(20px,calc((100% - 1000px)/2 + 20px));width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:17px;line-height:1;cursor:pointer;padding:0}
+.themebtn:hover{border-color:var(--accent)}
+nav button.on{border-bottom-color:transparent}
+.navind{position:absolute;left:0;bottom:0;height:3px;width:0;border-radius:3px 3px 0 0;background:var(--accent);transition:left .3s cubic-bezier(.4,0,.2,1),width .3s cubic-bezier(.4,0,.2,1);pointer-events:none}
+section.on{animation:tabIn .3s ease}
+@keyframes tabIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#log.on{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:20px;align-items:start}
+#log>*{min-width:0}
+#log>.stats{grid-column:1/-1}
+#log>.card{grid-column:1}
+#log>.calcard{grid-column:2;grid-row:2/span 2;position:sticky;top:64px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.tile b{display:block;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:32px;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--mute)}
+.stats .scope{grid-column:1/-1;font-size:13px;color:var(--mute);margin-top:-2px}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calhead b{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:17px}
+.calhead button{font-size:20px;line-height:1;padding:2px 10px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.calgrid .wd{font-size:12px;color:var(--mute);padding:2px 0}
+.calgrid button{aspect-ratio:1;border:1px solid transparent;border-radius:8px;background:color-mix(in srgb,var(--accent) calc(var(--h,0)*38%),transparent);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;position:relative;padding:0}
+.calgrid button:hover{border-color:var(--accent)}
+.calgrid button.today{border-color:var(--mute)}
+.calgrid button.sel{background:var(--accent);color:var(--accent-ink);font-weight:700;border-color:var(--accent)}
+.calgrid button.oth::after{content:"";position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor;opacity:.6}
+.calnote{font-size:12.5px;color:var(--mute);margin:12px 0 0;line-height:1.45}
+.persum{font-size:14px;font-weight:600;margin:-6px 0 12px}
+.livewarn{margin:0 0 12px;font-size:14px;color:var(--warn)}
+.livewarn:not(:empty){border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent);border-radius:4px;padding:8px 12px}
+tr.flash td{animation:rowFlash 1.6s ease-out}
+@keyframes rowFlash{from{background:color-mix(in srgb,var(--accent) 35%,transparent)}to{background:transparent}}
+#toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:60;pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:999px;font-size:14px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:toastIn .28s ease-out;transition:opacity .3s,transform .3s}
+.toast.out{opacity:0;transform:translateY(8px)}
+@keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@media (max-width:900px){
+ #log.on{display:flex;flex-direction:column;align-items:stretch}
+ #log>.stats{order:0}#log>.card{order:1}#log>.calcard{order:2;position:static}#log>.card:has(#logList){order:3}
+}
+@media (max-width:640px){.themebtn{top:14px}header h1{padding-right:48px}.tile b{font-size:26px}.tile{padding:10px 12px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+}
 </style>
 </head>
 <body>
 <header>
+  <button id="themeBtn" type="button" class="themebtn" aria-label="Switch between light and dark mode"></button>
   <h1>Lecturer Duty Register</h1>
   <p>Record which lecturer took which theory class or lab, then pull a clean bill for each lecturer.</p>
   <p id="syncStat" style="margin-top:4px"></p>
@@ -86,6 +206,7 @@ body.ro #staff td button,body.ro #lect td button,body.ro #labList td button{disp
 <main>
 
 <section id="log" class="on">
+  <div class="stats" id="stats"><div class="tile"><b id="stE">0</b><span>Entries this month</span></div><div class="tile"><b id="stH">0</b><span>Teaching hours</span></div><div class="tile"><b id="stD">0</b><span>Days with entries</span></div><div class="scope" id="stScope"></div></div>
   <div class="card">
     <h2 id="logTitle">Log a lab session</h2>
     <div class="row">
@@ -110,6 +231,7 @@ body.ro #staff td button,body.ro #lect td button,body.ro #labList td button{disp
     <h2>Recent sessions</h2>
     <div class="scroll" id="logList"></div>
   </div>
+  <div class="card calcard" id="calCard"><div class="calhead"><button type="button" class="link" id="calPrev" aria-label="Previous month">‹</button><b id="calTitle"></b><button type="button" class="link" id="calNext" aria-label="Next month">›</button></div><div class="calgrid" id="calGrid"></div><p class="calnote" id="calNote"></p></div>
 </section>
 
 <section id="report">
@@ -122,7 +244,7 @@ body.ro #staff td button,body.ro #lect td button,body.ro #labList td button{disp
       <div><label for="rDept">Department</label><input id="rDept"></div>
       <div><label for="rDesig">Designation (selected lecturer)</label><input id="rDesig"></div>
       <div><label for="rSem">Semester start month</label><input id="rSem" type="month"></div>
-      <div><label for="rMax">Default max hours (if a lab has none)</label><input id="rMax" type="number" min="0" step="0.5"></div>
+      <div><label for="rMax">Default max hours (if a subject has none)</label><input id="rMax" type="number" min="0" step="0.5"></div>
     </div>
     <div class="tools noprint"><button class="btn" onclick="window.print()">Print / save as PDF</button><button class="btn ghost" id="csvBtn">Download CSV</button></div>
   </div>
@@ -397,7 +519,7 @@ const opts=(arr,sel,blank)=>(blank?`<option value="">${blank}</option>`:"")+arr.
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const fmt=d=>{const[a,b,c]=d.split("-");return `${c}-${b}-${a}`};
 function perTxt(p){p=(p||[]).slice().sort((x,y)=>x-y);const f=p.filter(x=>x<=3),a=p.filter(x=>x>3);return [f.length?"FN "+f.join(","):"",a.length?"AN "+a.join(","):""].filter(Boolean).join(" · ")||"-"}
-function setPer(arr){document.querySelectorAll("#lPer input").forEach(i=>i.checked=arr.includes(+i.value))}
+function setPer(arr){document.querySelectorAll("#lPer input").forEach(i=>i.checked=arr.includes(+i.value));if(typeof updatePerSum==="function")updatePerSum()}
 
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#nav button,main section").forEach(e=>e.classList.remove("on"));
@@ -411,14 +533,14 @@ function listHtml(arr,kind){
 }
 function isLocked(){return getSet("lock")==="1"&&!!cfg.hideSync}
 function addName(kind,inp){
-  if(isLocked())return;const v=$(inp).value.trim();if(!v)return;db[kind].push({id:uid(),name:v});$(inp).value="";save();render()}
+  if(isLocked())return;const v=$(inp).value.trim();if(!v)return;db[kind].push({id:uid(),name:v});$(inp).value="";save();render();toast("Added "+v)}
 $("sAdd").onclick=()=>addName("staff","sName");
 $("sName").addEventListener("keydown",e=>{if(e.key==="Enter")$("sAdd").click()});
 function rename(kind,id){if(isLocked())return;const o=db[kind].find(x=>x.id===id);const v=prompt("New name:",o.name);if(v&&v.trim()){o.name=v.trim();save();render()}}
 function remove(kind,id){if(isLocked())return;
   const used=kind==="staff"?db.logs.some(l=>l.staff.includes(id))||db.labs.some(l=>(l.lects||[]).includes(id)):db.logs.some(l=>l.lab===id);
   if(!confirm(used?"This name is used in saved records, which will then show '(deleted)'. Delete anyway?":"Delete this entry?"))return;
-  db[kind]=db[kind].filter(x=>x.id!==id);save();render();
+  db[kind]=db[kind].filter(x=>x.id!==id);save();render();toast("Deleted");
 }
 
 /* labs */
@@ -427,7 +549,7 @@ $("labSave").onclick=()=>{
   const name=$("bName").value.trim();if(!name)return;
   const rec={name,code:$("bCode").value.trim(),max:$("bMax").value,kind:document.querySelector("#bKind input:checked").value,lects:[...document.querySelectorAll("#bLects input:checked")].map(i=>i.value)};
   if(editLab){Object.assign(db.labs.find(x=>x.id===editLab),rec)}else db.labs.push({id:uid(),...rec});
-  editLab=null;resetSubj();save();render();
+  editLab=null;resetSubj();save();render();toast("Saved");
 };
 function setKind(k){const r=[...document.querySelectorAll("#bKind input")];(r.find(i=>i.value===k)||r[0]).checked=true}
 function resetSubj(){$("bName").value="";$("bCode").value="";$("bMax").value="";setKind("theory");document.querySelectorAll("#bLects input").forEach(i=>i.checked=false)}
@@ -511,12 +633,13 @@ $("logSave").onclick=()=>{
   if(clash){const who=clash.staff.filter(x=>staff.includes(x)).map(x=>nm(db.staff,x)).join(", ");return m.textContent=who+" already logged for "+whatT(clash)+(tType(clash)==="lab"?" - "+batchTxt(clash):"")+" ("+perTxt(clash.periods)+") on this date. Check the periods.";}
   const cc=classClash(rec);
   if(cc){const ov=(cc.periods||[]).filter(p=>periods.includes(p));return m.textContent="Clash: the same class ("+(db.labs.find(x=>x.id===rec.lab).code||"").trim()+") already has "+nm(db.labs,cc.lab)+" ("+batchTxt(cc)+") with "+cc.staff.map(x=>nm(db.staff,x)).join(", ")+" on "+fmt(cc.date)+", "+perTxt(ov)+". The same students cannot be in two classes at the same time.";}
-  if(editLog){Object.assign(db.logs.find(x=>x.id===editLog),rec)}else db.logs.push({id:uid(),...rec});
-  m.textContent="";editLog=null;$("lNote").value="";$("lDesc").value="";setPer([]);save();render();
+  if(editLog){flashId=editLog;Object.assign(db.logs.find(x=>x.id===editLog),rec)}else{flashId=uid();db.logs.push({id:flashId,...rec})}
+  setTimeout(()=>{flashId=null},1800);
+  m.textContent="";editLog=null;$("lNote").value="";$("lDesc").value="";setPer([]);save();render();toast("Entry saved");
 };
 $("logCancel").onclick=()=>{editLog=null;render()};
 function editLogFn(id){editLog=id;render();window.scrollTo(0,0)}
-function delLog(id){if(confirm("Delete this entry?")){db.logs=db.logs.filter(x=>x.id!==id);save();render()}}
+function delLog(id){if(confirm("Delete this entry?")){db.logs=db.logs.filter(x=>x.id!==id);save();render();toast("Entry deleted")}}
 
 function renderLog(){
   const e=editLog&&db.logs.find(x=>x.id===editLog);
@@ -529,7 +652,83 @@ function renderLog(){
   editExtra=e?e.staff.slice(1):[];
   fillSubjects(e?e.lab:$("lLab").value);
   const rows=[...db.logs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
-  $("logList").innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Lecturer(s)</th><th>Hrs</th><th></th></tr></thead><tbody>${rows.map(l=>{const lab=isT(l);return `<tr><td>${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${l.staff.map(s=>`<span class="tag">${esc(nm(db.staff,s))}</span>`).join("")}</td><td>${lab?hrsOf(l):"-"}</td><td style="white-space:nowrap"><button class="edit" onclick="editLogFn('${l.id}')">Edit</button><button class="del" onclick="delLog('${l.id}')">Delete</button></td></tr>`}).join("")}</tbody></table>`:`<div class="empty">No entries logged yet.</div>`;
+  $("logList").innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Lecturer(s)</th><th>Hrs</th><th></th></tr></thead><tbody>${rows.map(l=>{const lab=isT(l);return `<tr${l.id===flashId?' class="flash"':''}><td>${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${l.staff.map(s=>`<span class="tag">${esc(nm(db.staff,s))}</span>`).join("")}</td><td>${lab?hrsOf(l):"-"}</td><td style="white-space:nowrap"><button class="edit" onclick="editLogFn('${l.id}')">Edit</button><button class="del" onclick="delLog('${l.id}')">Delete</button></td></tr>`}).join("")}</tbody></table>`:`<div class="empty">No entries logged yet.</div>`;
+}
+
+/* ---- interactive layer ---- */
+let flashId=null,calView=null,calSeen=null;
+const pad2=n=>String(n).padStart(2,"0");
+function toast(msg,kind){const box=$("toasts");if(!box)return;const t=document.createElement("div");t.className="toast"+(kind?" "+kind:"");t.textContent=msg;box.appendChild(t);setTimeout(()=>{t.classList.add("out");setTimeout(()=>t.remove(),320)},2200)}
+function countTo(el,to){
+  const from=+el.dataset.v||0;el.dataset.v=to;
+  if(from===to||matchMedia("(prefers-reduced-motion:reduce)").matches){el.textContent=nfmt(to);return}
+  const t0=performance.now(),dur=480;
+  (function f(t){const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=String(Math.round(from+(to-from)*e));if(k<1)requestAnimationFrame(f)})(t0);
+}
+function statsScope(){return $("lWho").value?[$("lWho").value]:[]}
+function formState(){
+  const t=$("lType").value,te=(t==="lab"||t==="theory");
+  const periods=[...document.querySelectorAll("#lPer input:checked")].map(i=>+i.value).sort((a,b)=>a-b);
+  const staff=statsScope();
+  return {t,te,periods,staff,rec:{type:t,date:$("lDate").value,periods,staff,lab:te?$("lLab").value:"",batch:t==="lab"?getBatch():"ALL"}};
+}
+function updatePerSum(){
+  if(!$("perSum"))return;
+  const {te,periods,staff,rec}=formState();
+  $("perSum").textContent=periods.length?perTxt(periods)+(te?" · "+periods.length+(periods.length===1?" hour":" hours"):""):"No periods selected yet";
+  let w="";
+  if(rec.date&&periods.length&&staff.length){
+    const clash=db.logs.find(l=>l.id!==editLog&&l.date===rec.date&&(l.periods||[]).some(p=>periods.includes(p))&&l.staff.some(x=>staff.includes(x)));
+    if(clash)w=clash.staff.filter(x=>staff.includes(x)).map(x=>nm(db.staff,x)).join(", ")+" already has "+whatT(clash)+" in "+perTxt(clash.periods)+" on this date.";
+    else{const cc=te?classClash(rec):null;if(cc)w="This class already has "+nm(db.labs,cc.lab)+" ("+batchTxt(cc)+") in "+perTxt(cc.periods)+" on this date."}
+  }
+  $("liveWarn").textContent=w;
+}
+function renderStats(){
+  if(!$("stE"))return;
+  const dv=$("lDate").value||today(),ym=dv.slice(0,7),ids=statsScope();
+  const rows=db.logs.filter(l=>l.date.startsWith(ym)&&(!ids.length||l.staff.some(x=>ids.includes(x))));
+  countTo($("stE"),rows.length);
+  countTo($("stH"),rows.filter(isT).reduce((a,l)=>a+hrsOf(l),0));
+  countTo($("stD"),new Set(rows.map(l=>l.date)).size);
+  $("stScope").textContent=(ids.length?ids.map(x=>nm(db.staff,x)).join(", "):"All lecturers")+" · "+MONTHS[+ym.slice(5)-1]+" "+ym.slice(0,4);
+}
+function renderCal(){
+  const grid=$("calGrid");if(!grid)return;
+  const dv=($("lDate").value||today()).slice(0,7);
+  if(calSeen!==dv){calSeen=dv;calView=dv}
+  const y=+calView.slice(0,4),mo=+calView.slice(5)-1,ids=statsScope();
+  const per={},oth={};
+  db.logs.filter(l=>l.date.startsWith(calView)&&(!ids.length||l.staff.some(x=>ids.includes(x)))).forEach(l=>{const d=+l.date.slice(8);if((isT)(l))per[d]=(per[d]||0)+(l.periods||[]).length;else oth[d]=1});
+  const off=(new Date(y,mo,1).getDay()+6)%7,n=new Date(y,mo+1,0).getDate(),sel=$("lDate").value,td=today();
+  let h=["Mo","Tu","We","Th","Fr","Sa","Su"].map(x=>`<span class="wd">${x}</span>`).join("")+"<span></span>".repeat(off);
+  for(let d=1;d<=n;d++){const iso=calView+"-"+pad2(d),p=per[d]||0;
+    h+=`<button type="button" data-d="${iso}" class="${iso===sel?"sel":""} ${iso===td?"today":""} ${oth[d]?"oth":""}" style="--h:${Math.min(p,6)/6}" title="${p?p+(p>1?" periods":" period"):"No teaching"}${oth[d]?", other work or remark":""}">${d}</button>`}
+  grid.innerHTML=h;
+  $("calTitle").textContent=MONTHS[mo]+" "+y;
+  $("calNote").textContent=(ids.length?"Shaded days have teaching for "+ids.map(x=>nm(db.staff,x)).join(", ")+".":"Shaded days have teaching entries. Pick a lecturer to see only their days.")+" A dot marks other work or a remark. Tap a day to set the date.";
+}
+function renderSide(){renderStats();renderCal();updatePerSum()}
+function initFx(){
+  const box=document.createElement("div");box.id="toasts";box.setAttribute("aria-live","polite");document.body.appendChild(box);
+  // theme toggle
+  const root=document.documentElement,sysDark=()=>matchMedia("(prefers-color-scheme:dark)").matches;
+  try{const th=localStorage.getItem(KEY+".theme");if(th)root.setAttribute("data-theme",th)}catch(e){}
+  const cur=()=>root.getAttribute("data-theme")||(sysDark()?"dark":"light");
+  const icon=()=>{$("themeBtn").textContent=cur()==="dark"?"\u2600":"\u263E"};
+  icon();
+  $("themeBtn").onclick=()=>{const n=cur()==="dark"?"light":"dark";root.setAttribute("data-theme",n);try{localStorage.setItem(KEY+".theme",n)}catch(e){}icon()};
+  // sliding tab underline
+  const nav=$("nav"),ind=document.createElement("span");ind.className="navind";nav.appendChild(ind);
+  const move=()=>{const b=nav.querySelector("button.on");if(b){ind.style.width=b.offsetWidth+"px";ind.style.left=b.offsetLeft+"px"}};
+  nav.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{requestAnimationFrame(move);if(b.scrollIntoView)b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}));
+  addEventListener("resize",move);setTimeout(move,60);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(move);
+  // live stats, calendar, period summary and clash warning
+  $("lPer").insertAdjacentHTML("afterend",'<div id="perSum" class="persum"></div><div id="liveWarn" class="livewarn" role="status"></div>');
+  $("log").addEventListener("change",renderSide);
+  $("calGrid").onclick=e=>{const b=e.target.closest("button[data-d]");if(!b)return;$("lDate").value=b.dataset.d;renderSide()};
+  const shift=k=>{const[y,m]=calView.split("-").map(Number),d=new Date(y,m-1+k,1);calView=d.getFullYear()+"-"+pad2(d.getMonth()+1);renderCal()};
+  $("calPrev").onclick=()=>shift(-1);$("calNext").onclick=()=>shift(1);
 }
 
 /* report */
@@ -567,7 +766,7 @@ function sheet(rows,s,mo){
   const foot=(t,fn)=>`<tr><td colspan="2" class="lbl">${t}</td>${groups.map(g=>`<td colspan="${g.cols.length}" class="c">${g.lab===null?"":fn(g)}</td>`).join("")}<td colspan="3"></td></tr>`;
   const cert="As per circular L1/23290/2017/DTE dt 22/06/2017 certified that the above guest faculty has engaged classroom works as well as other academic works on the days mentioned above, verified as per class log and subject logs. Also certified that particulars furnished by the faculty are correct and hence claim is justified.";
   const mname=k=>MONTHS[+k.slice(5)-1].slice(0,3)+" "+k.slice(0,4);
-  const note=`<b>How the previous hours were worked out</b> (shown on screen only, not printed)<br>Semester start month: ${sem?mname(sem):"not set, so all earlier months are counted"}<br>`+groups.filter(g=>g.lab!==null).map(g=>{const by={};prevRows(g).forEach(l=>{const k=l.date.slice(0,7);by[k]=(by[k]||0)+hrsOf(l)});const parts=Object.keys(by).sort().map(k=>mname(k)+": "+nfmt(by[k]));return esc(L(g).name)+": "+(parts.length?parts.join(", "):"no earlier hours found")}).join("<br>");
+  const note=`<b>How the previous hours were worked out</b> (shown on screen only, not printed)<br>Semester start month: ${sem?mname(sem):"not set, so all earlier months are counted"}${sem&&mo&&sem>=mo?` <b style="color:var(--warn)">This is the same as (or later than) the bill month, so earlier months are NOT counted. If this is not the first month of the semester, change the Semester start month above.</b>`:""}<br>`+groups.filter(g=>g.lab!==null).map(g=>{const by={};prevRows(g).forEach(l=>{const k=l.date.slice(0,7);by[k]=(by[k]||0)+hrsOf(l)});const parts=Object.keys(by).sort().map(k=>mname(k)+": "+nfmt(by[k]));return esc(L(g).name)+": "+(parts.length?parts.join(", "):"no earlier hours found")}).join("<br>");
   return `<div class="paper">
 <div class="bh">${esc(getSet("college")||"COLLEGE NAME")}</div>
 <div class="meta"><span>Statement of classes and academic work conducted by</span><span>Name: <b>${esc(nm(db.staff,s))}</b></span><span>Designation: <b>${esc(getSet("desig-"+s))}</b></span><span>Department: <b>${esc(getSet("dept","Civil Engineering"))}</b></span><span>During the month of <b>${month}</b></span></div>
@@ -593,7 +792,7 @@ function listView(rows){
   if(!rows.length)return `<div class="empty">No entries for this selection.</div>`;
   const hr=r=>r.reduce((a,l)=>a+(isT(l)?hrsOf(l):0),0);
   const sum=`<h2>Summary by lecturer</h2><table><thead><tr><th>Lecturer</th><th>Days</th><th>Teaching periods</th><th>Teaching hours</th></tr></thead><tbody>${db.staff.map(p=>{const r=rows.filter(l=>l.staff.includes(p.id));return `<tr><td>${esc(p.name)}</td><td>${new Set(r.map(l=>l.date)).size}</td><td>${r.filter(l=>isT(l)).reduce((a,l)=>a+(l.periods||[]).length,0)}</td><td>${nfmt(hr(r))}</td></tr>`}).join("")}</tbody></table><p class="noprint" style="color:var(--mute);font-size:13px">Choose a lecturer above to see the bill sheet.</p>`;
-  return sum+`<h2>All entries</h2><table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Lecturer(s)</th><th>Hrs</th></tr></thead><tbody>${rows.map(l=>{const lab=isT(l);return `<tr><td>${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${l.staff.map(x=>esc(nm(db.staff,x))).join(", ")}</td><td>${lab?hrsOf(l):"-"}</td></tr>`}).join("")}</tbody></table>`;
+  return sum+`<h2>All entries</h2><table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Lecturer(s)</th><th>Hrs</th></tr></thead><tbody>${rows.map(l=>{const lab=isT(l);return `<tr${l.id===flashId?' class="flash"':''}><td>${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${l.staff.map(x=>esc(nm(db.staff,x))).join(", ")}</td><td>${lab?hrsOf(l):"-"}</td></tr>`}).join("")}</tbody></table>`;
 }
 function renderReport(){
   if(!$("rMonth").value)$("rMonth").value=today().slice(0,7);
@@ -639,9 +838,10 @@ function render(){
   $("labTitle").textContent=editLab?"Edit subject":"Add a subject";
   $("labCancel").style.display=editLab?"":"none";
   $("labList").innerHTML=db.labs.length?`<table><thead><tr><th>Subject</th><th>Type</th><th>Class</th><th>Lecturers</th><th>Max hrs</th><th></th></tr></thead><tbody>${db.labs.map(l=>`<tr><td>${esc(l.name)}</td><td>${l.kind==="lab"?"Lab":l.kind==="theory"?"Theory":"-"}</td><td>${esc(l.code||"")}</td><td>${(l.lects||[]).map(x=>`<span class="tag">${esc(nm(db.staff,x))}</span>`).join("")}</td><td>${esc(l.max||"")}</td><td style="text-align:right;white-space:nowrap"><button class="edit" onclick="editLabFn('${l.id}')">Edit</button><button class="del" onclick="remove('labs','${l.id}')">Delete</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No subjects yet. Add them above.</div>`;
-  renderLog();renderReport();applyLock();
+  renderLog();renderSide();renderReport();applyLock();
 }
 document.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>setPer(b.dataset.per?b.dataset.per.split(",").map(Number):[]));
+initFx();
 render();
 startSync();
 </script>
