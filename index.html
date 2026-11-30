@@ -64,6 +64,14 @@ body.ro #staff td button,body.ro #lect td button,body.ro #labList td button{disp
 .bh{text-align:center;font-weight:700;font-size:16px;margin-bottom:6px}
 .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;margin-bottom:6px}
 .bill{border-collapse:collapse;width:100%;font-size:12px;color:#000}
+/* Keep the bill grid compact: reserve only the space needed for notes and work descriptions. */
+.bill.main-bill{table-layout:fixed}
+.bill.main-bill th,.bill.main-bill td{overflow-wrap:anywhere}
+.bill.main-bill .serial-col{width:4%}
+.bill.main-bill .date-col{width:8%}
+.bill.main-bill .work-col{width:15%}
+.bill.main-bill .periods-col{width:6%}
+.bill.main-bill .remarks-col{width:15%}
 .bill th,.bill td{border:1px solid #333;padding:3px 6px;vertical-align:middle;color:#000;background:#fff}
 .bill th{font-size:11px;text-align:center;font-weight:700}
 .bill td{height:24px}.bill td.c{text-align:center}.bill .nw{white-space:nowrap}
@@ -1010,8 +1018,8 @@ function sheet(rows,s,mo){
   return `<div class="paper">
 <div class="bh">${esc(getSet("college")||"COLLEGE NAME")}</div>
 <div class="meta"><span>Statement of classes and academic work conducted by</span><span>Name: <b>${esc(nm(db.staff,s))}</b></span><span>Designation: <b>${esc(getSet("desig-"+s))}</b></span><span>Department: <b>${esc(getSet("dept","Civil Engineering"))}</b></span><span>During the month of <b>${month}</b></span></div>
-<table class="bill"><thead>
-<tr><th rowspan="4">Sl.No.</th><th>Classes</th>${groups.map(g=>`<th colspan="${g.cols.length}">${esc(L(g).code)}</th>`).join("")}<th rowspan="4" style="width:22%">OTHER ACADEMIC WORKS<br>(Specify the work)</th><th rowspan="4" style="width:7%">PERIODS</th><th rowspan="4" style="width:22%">REMARKS</th></tr>
+<table class="bill main-bill"><colgroup><col class="serial-col"><col class="date-col">${flat.map(()=>`<col style="width:${(52/Math.max(1,flat.length)).toFixed(3)}%">`).join("")}<col class="work-col"><col class="periods-col"><col class="remarks-col"></colgroup><thead>
+<tr><th rowspan="4">Sl.No.</th><th>Classes</th>${groups.map(g=>`<th colspan="${g.cols.length}">${esc(L(g).code)}</th>`).join("")}<th rowspan="4">OTHER ACADEMIC WORKS<br>(Specify the work)</th><th rowspan="4">PERIODS</th><th rowspan="4">REMARKS</th></tr>
 <tr><th>SUBJECTS</th>${groups.map(g=>`<th colspan="${g.cols.length}">${esc(L(g).name)}</th>`).join("")}</tr>
 <tr><th></th>${flat.map(c=>`<th>${esc(c.b)}</th>`).join("")}</tr>
 <tr><th>DATE</th>${flat.map(()=>`<th>PERIODS</th>`).join("")}</tr>
