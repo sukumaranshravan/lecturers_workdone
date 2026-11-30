@@ -68,7 +68,42 @@ body.ro #staff td button,body.ro #lect td button,body.ro #labList td button{disp
 .bill th{font-size:11px;text-align:center;font-weight:700}
 .bill td{height:24px}.bill td.c{text-align:center}.bill .nw{white-space:nowrap}
 .bill .lbl{font-weight:700;font-size:11px}.bill .cert{font-size:10px;line-height:1.35}.bill .sig{height:56px;vertical-align:top;font-size:11px}
-@media print{@page{size:A4 landscape;margin:0}header,nav,.noprint,button{display:none!important}body{background:#fff;color:#000}main{padding:0;max-width:none}.card{border:0;padding:0;margin:0}section{display:none}section.on{display:block}.paper{padding:9mm;min-width:0}.bill tr{page-break-inside:avoid}}
+@media print{
+  @page{size:A4 landscape;margin:5mm}
+  header,nav,.noprint,button{display:none!important}
+  body{background:#fff;color:#000;font-size:10px;line-height:1.2}
+  main{padding:0;max-width:none}
+  .card{border:0;padding:0;margin:0}
+  section{display:none}section.on{display:block}
+  .paper{padding:0;min-width:0;width:100%;break-inside:avoid;page-break-inside:avoid}
+  .bh{font-size:14px;margin-bottom:3px}
+  .meta{font-size:10px;gap:5px;margin-bottom:3px}
+  .bill{font-size:10px;line-height:1.15}
+  .bill th,.bill td{padding:2px 4px;line-height:1.15}
+  .bill th{font-size:9px}
+  .bill td{height:18px}
+  .bill .lbl{font-size:9px}
+  .bill .cert{font-size:8.5px;line-height:1.2}
+  .bill .sig{height:44px;font-size:9px}
+  .bill tr{break-inside:avoid;page-break-inside:avoid}
+  .paper.print-compact .bh{font-size:13px}
+  .paper.print-compact .meta{font-size:9px}
+  .paper.print-compact .bill{font-size:9px}
+  .paper.print-compact .bill th,.paper.print-compact .bill td{padding:1px 3px;line-height:1.08}
+  .paper.print-compact .bill th{font-size:8px}
+  .paper.print-compact .bill td{height:15px}
+  .paper.print-compact .bill .cert{font-size:8px;line-height:1.1}
+  .paper.print-compact .bill .sig{height:38px}
+  .paper.print-tight .bh{font-size:12px;margin-bottom:2px}
+  .paper.print-tight .meta{font-size:8px;gap:3px;margin-bottom:2px}
+  .paper.print-tight .bill{font-size:8px;line-height:1.05}
+  .paper.print-tight .bill th,.paper.print-tight .bill td{padding:1px 2px;line-height:1.05}
+  .paper.print-tight .bill th{font-size:7.5px}
+  .paper.print-tight .bill td{height:13px}
+  .paper.print-tight .bill .lbl{font-size:8px}
+  .paper.print-tight .bill .cert{font-size:7.5px;line-height:1.05}
+  .paper.print-tight .bill .sig{height:32px;font-size:8px}
+}
 
 /* ---- visual theme (screen only; the printed bill is untouched) ---- */
 @media screen{
@@ -1046,6 +1081,19 @@ function render(){
   renderLog();renderSide();renderReport();applyLock();
 }
 document.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>setPer(b.dataset.per?b.dataset.per.split(",").map(Number):[]));
+// Adapt print density to the number of dated entries in the lecturer bill.
+function setPrintFit(){
+  document.querySelectorAll('.paper').forEach(p=>{
+    const body=p.querySelector('table.bill tbody');
+    const count=body?[...body.rows].filter(r=>/^\d+$/.test((r.cells[0]?.textContent||'').trim())).length:0;
+    p.classList.remove('print-compact','print-tight');
+    if(count>18)p.classList.add('print-tight');
+    else if(count>12)p.classList.add('print-compact');
+  });
+}
+window.addEventListener('beforeprint',setPrintFit);
+window.addEventListener('afterprint',()=>document.querySelectorAll('.paper').forEach(p=>p.classList.remove('print-compact','print-tight')));
+
 initFx();
 render();
 startSync();
