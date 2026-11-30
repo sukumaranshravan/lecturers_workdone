@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📘%3C/text%3E%3C/svg%3E">
-<meta name="theme-color" content="#33479c">
+<meta name="theme-color" content="#F8FAFC">
 <title>Lecturer Duty Register</title>
 <style>
 :root{--bg:#f3f5f2;--card:#fff;--ink:#1d2a26;--mute:#66736e;--line:#d6ddd8;--accent:#1f6f5c;--accent-ink:#fff;--warn:#b3402a;--soft:#e4efe9}
@@ -72,7 +72,8 @@ body.ro #staff td button,body.ro #lect td button,body.ro #labList td button{disp
 
 /* ---- visual theme (screen only; the printed bill is untouched) ---- */
 @media screen{
-:root{--bg:#f5f6fa;--card:#ffffff;--ink:#171d33;--mute:#5a6382;--line:#dadeea;--accent:#33479c;--accent-ink:#ffffff;--soft:#e4e8f8;--field:#fbfbfe}
+:root{--bg:#F8FAFC;--card:#FFFFFF;--ink:#0F172A;--mute:#64748B;--line:#D5DDE8;--accent:#2563EB;--accent-ink:#FFFFFF;--accent-text:#2563EB;--soft:#DBEAFE;--field:#FFFFFF;--track:#E2E8F0;--ok:#10B981;--warn:#DC2626}
+:root[data-theme=light]{--bg:#F8FAFC;--card:#FFFFFF;--ink:#0F172A;--mute:#64748B;--line:#D5DDE8;--accent:#2563EB;--accent-ink:#FFFFFF;--accent-text:#2563EB;--soft:#DBEAFE;--field:#FFFFFF;--track:#E2E8F0;--ok:#10B981;--warn:#DC2626}
 body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.55}
 header{max-width:none;margin:0;padding:28px max(20px,calc((100% - 1000px)/2 + 20px)) 16px;display:grid;grid-template-columns:1fr auto;column-gap:16px;align-items:end;border-bottom:3px double var(--accent)}
 h1,h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;color:var(--ink)}
@@ -134,14 +135,10 @@ button.del:hover{background:color-mix(in srgb,var(--warn) 14%,transparent)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 }
-@media screen and (prefers-color-scheme:dark){
-:root{--bg:#10131f;--card:#181c2e;--ink:#e6e9f6;--mute:#9aa3c4;--line:#2a3050;--accent:#93a4ff;--accent-ink:#10142b;--soft:#242b55;--field:#13172a}
-}
 
 /* ---- interactive layer ---- */
 @media screen{
-:root[data-theme=light]{--bg:#f5f6fa;--card:#ffffff;--ink:#171d33;--mute:#5a6382;--line:#dadeea;--accent:#33479c;--accent-ink:#ffffff;--soft:#e4e8f8;--field:#fbfbfe}
-:root[data-theme=dark]{--bg:#10131f;--card:#181c2e;--ink:#e6e9f6;--mute:#9aa3c4;--line:#2a3050;--accent:#93a4ff;--accent-ink:#10142b;--soft:#242b55;--field:#13172a}
+:root[data-theme=dark]{--bg:#0F172A;--card:#1E293B;--ink:#F1F5F9;--mute:#94A3B8;--line:#334155;--accent:#3B82F6;--accent-ink:#FFFFFF;--accent-text:#60A5FA;--soft:#1E3A5F;--field:#0B1220;--track:#334155;--ok:#34D399;--warn:#F87171}
 header{position:relative}
 .themebtn{position:absolute;top:16px;right:max(20px,calc((100% - 1000px)/2 + 20px));width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:17px;line-height:1;cursor:pointer;padding:0}
 .themebtn:hover{border-color:var(--accent)}
@@ -177,11 +174,16 @@ section.on{animation:tabIn .3s ease}
 .sumrow:last-of-type{border-bottom:0}
 .sumname{font-weight:600;font-size:14px;margin-bottom:2px}
 .sumsub{font-size:12.5px;color:var(--mute);line-height:1.5}
-.bar{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;margin:7px 0 3px}
+.bar{height:8px;border-radius:5px;background:var(--track);overflow:hidden;margin:7px 0 3px}
 .bar i{display:block;height:100%;border-radius:5px;background:var(--accent);transition:width .6s cubic-bezier(.3,.7,.2,1)}
-.bar.near i{background:#c98a1a}
-.bar.full i{background:var(--warn)}
+.bar.near i{background:var(--accent)}
+.bar.full i{background:var(--ok)}
+.bar.over i{background:var(--warn)}
 #sumWho{margin-bottom:10px}
+#logList table{font-size:13px}
+#logList th,#logList td{padding:9px 6px!important}
+#logList td:last-child{white-space:nowrap}
+#logList td button{padding:3px 5px}
 .persum{font-size:14px;font-weight:600;margin:-6px 0 12px}
 .livewarn{margin:0 0 12px;font-size:14px;color:var(--warn)}
 .livewarn:not(:empty){border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent);border-radius:4px;padding:8px 12px}
@@ -197,6 +199,11 @@ tr.flash td{animation:rowFlash 1.6s ease-out}
 }
 @media (max-width:640px){.themebtn{top:14px}header h1{padding-right:48px}.tile b{font-size:26px}.tile{padding:10px 12px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+}
+@media screen{
+button.edit,button.link{color:var(--accent-text)}
+.tile b{color:var(--accent-text)}
+.sumsub b{color:var(--ink)}
 }
 </style>
 </head>
@@ -706,7 +713,7 @@ function renderSummary(){
   else{
     const subs=db.labs.filter(s=>(s.lects||[]).includes(pid)||ownSlots(s.id,pid).size>0).sort((a,b)=>a.name.localeCompare(b.name));
     const total=subs.reduce((a,s)=>a+ownSlots(s.id,pid).size,0);
-    const bar=(used,max)=>{if(!max)return "";const pct=Math.min(100,Math.round(used/max*100));return `<div class="bar${used>=max?" full":pct>=90?" near":""}"><i style="width:0" data-w="${pct}"></i></div>`};
+    const bar=(used,max)=>{if(!max)return "";const pct=Math.min(100,Math.round(used/max*100));return `<div class="bar${used>max?" over":used>=max?" full":pct>=90?" near":""}"><i style="width:0" data-w="${pct}"></i></div>`};
     const line=(label,used,max)=>max?`<div class="sumsub">${label}${used} of ${max} hours · <b>${Math.max(0,max-used)} left</b>${used>max?` <span style="color:var(--warn)">(${used-max} over)</span>`:""}</div>`:`<div class="sumsub">${label}${used} hours used · no maximum set</div>`;
     html=`<div class="sumtotal"><b>${esc(nm(db.staff,pid))}</b>: ${total} ${total===1?"hour":"hours"} completed${subs.length?" across "+subs.length+(subs.length===1?" subject":" subjects"):""}</div>`;
     if(!subs.length)html+=`<div class="empty">No sessions logged yet for ${esc(nm(db.staff,pid))}.</div>`;
@@ -820,13 +827,13 @@ function renderCal(){
 function renderSide(){renderStats();renderCal();updatePerSum();renderSummary()}
 function initFx(){
   const box=document.createElement("div");box.id="toasts";box.setAttribute("aria-live","polite");document.body.appendChild(box);
-  // theme toggle
-  const root=document.documentElement,sysDark=()=>matchMedia("(prefers-color-scheme:dark)").matches;
-  try{const th=localStorage.getItem(KEY+".theme");if(th)root.setAttribute("data-theme",th)}catch(e){}
-  const cur=()=>root.getAttribute("data-theme")||(sysDark()?"dark":"light");
-  const icon=()=>{$("themeBtn").textContent=cur()==="dark"?"\u2600":"\u263E"};
-  icon();
-  $("themeBtn").onclick=()=>{const n=cur()==="dark"?"light":"dark";root.setAttribute("data-theme",n);try{localStorage.setItem(KEY+".theme",n)}catch(e){}icon()};
+  // round light / dark button
+  const root=document.documentElement,tbtn=$("themeBtn");
+  let th="";try{th=localStorage.getItem(KEY+".theme")||""}catch(e){}
+  if(th!=="light"&&th!=="dark")th=(th==="ivory"||th==="teal")?"light":(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
+  const applyTheme=t=>{root.setAttribute("data-theme",t);tbtn.textContent=t==="dark"?"\u2600":"\u263E";tbtn.title=t==="dark"?"Switch to light mode":"Switch to dark mode";const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute("content",t==="dark"?"#0F172A":"#F8FAFC")};
+  applyTheme(th);
+  tbtn.onclick=()=>{th=root.getAttribute("data-theme")==="dark"?"light":"dark";applyTheme(th);try{localStorage.setItem(KEY+".theme",th)}catch(e){}};
   // sliding tab underline
   const nav=$("nav"),ind=document.createElement("span");ind.className="navind";nav.appendChild(ind);
   const move=()=>{const b=nav.querySelector("button.on");if(b){ind.style.width=b.offsetWidth+"px";ind.style.left=b.offsetLeft+"px"}};
