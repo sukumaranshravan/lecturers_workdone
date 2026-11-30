@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📘%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#F8FAFC">
-<title>Dept of Civil Eng: Lecturer Duty Register</title>
+<title>Lecturer Duty Register</title>
 <style>
 :root{--bg:#f3f5f2;--card:#fff;--ink:#1d2a26;--mute:#66736e;--line:#d6ddd8;--accent:#1f6f5c;--accent-ink:#fff;--warn:#b3402a;--soft:#e4efe9}
 @media (prefers-color-scheme:dark){:root{--bg:#141b18;--card:#1c2622;--ink:#e6eee9;--mute:#98a8a1;--line:#2d3b35;--accent:#58b99f;--accent-ink:#0f1a16;--warn:#ef8a74;--soft:#233a31}}
@@ -189,6 +189,10 @@ section.on{animation:tabIn .3s ease}
 .livewarn:not(:empty){border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent);border-radius:4px;padding:8px 12px}
 tr.flash td{animation:rowFlash 1.6s ease-out}
 @keyframes rowFlash{from{background:color-mix(in srgb,var(--accent) 35%,transparent)}to{background:transparent}}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:grid;place-items:center;z-index:80;padding:16px}
+.mbox{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(100%,400px);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.mbox p{margin:0 0 12px;line-height:1.5}
+#staff .inline input{min-width:0}
 #toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:60;pointer-events:none}
 .toast{background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:999px;font-size:14px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:toastIn .28s ease-out;transition:opacity .3s,transform .3s}
 .toast.out{opacity:0;transform:translateY(8px)}
@@ -210,8 +214,8 @@ button.edit,button.link{color:var(--accent-text)}
 <body>
 <header>
   <button id="themeBtn" type="button" class="themebtn" aria-label="Switch between light and dark mode"></button>
-  <h1>Department of Civil Engineering - Lecturer Duty Register</h1>
-  <p>It gives you a snap shot of the workdone by each faculty</p>
+  <h1>Lecturer Duty Register</h1>
+  <p>Record which lecturer took which theory class or lab, then pull a clean bill for each lecturer.</p>
   <p id="syncStat" style="margin-top:4px"></p>
 </header>
 <nav id="nav">
@@ -289,7 +293,7 @@ button.edit,button.link{color:var(--accent-text)}
 <section id="staff">
   <div class="card">
     <h2>Lecturers</h2>
-    <div class="inline"><input id="sName" placeholder="Name"><button class="btn" id="sAdd">Add</button></div>
+    <div class="inline"><input id="sName" placeholder="Name"><input id="sKey" type="password" placeholder="Passkey (optional)" autocomplete="new-password"><button class="btn" id="sAdd">Add</button></div>
     <div class="scroll" id="staffList"></div>
   </div>
 </section>
@@ -549,17 +553,32 @@ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{
 /* simple name lists */
 function listHtml(arr,kind){
   if(!arr.length)return `<div class="empty">Nothing added yet.</div>`;
-  return `<table><tbody>${arr.map(x=>`<tr><td>${esc(x.name)}</td><td style="text-align:right;white-space:nowrap"><button class="edit" onclick="rename('${kind}','${x.id}')">Rename</button><button class="del" onclick="remove('${kind}','${x.id}')">Delete</button></td></tr>`).join("")}</tbody></table>`;
+  return `<table><tbody>${arr.map(x=>`<tr><td>${esc(x.name)}${x.pk?' <span class="tag">passkey set</span>':""}</td><td style="text-align:right;white-space:nowrap">${kind==="staff"&&!cfg.hideSync?`<button class="edit" onclick="setKey('${x.id}')">${x.pk?"Change passkey":"Set passkey"}</button>`:""}<button class="edit" onclick="rename('${kind}','${x.id}')">Rename</button><button class="del" onclick="remove('${kind}','${x.id}')">Delete</button></td></tr>`).join("")}</tbody></table>`;
 }
 function isLocked(){return getSet("lock")==="1"&&!!cfg.hideSync}
-function addName(kind,inp){
-  if(isLocked())return;const v=$(inp).value.trim();if(!v)return;db[kind].push({id:uid(),name:v});$(inp).value="";save();render();toast("Added "+v)}
+async function addName(kind,inp){
+  if(isLocked())return;
+  const v=$(inp).value.trim();if(!v)return;
+  const rec={id:uid(),name:v};
+  if(kind==="staff"&&$("sKey")&&$("sKey").value.trim()){
+    const h=await hashKey(rec.id,$("sKey").value);
+    if(!h){toast("This browser cannot store passkeys safely here.");return}
+    rec.pk=h;
+  }
+  db[kind].push(rec);$(inp).value="";if($("sKey"))$("sKey").value="";save();render();toast("Added "+v);
+}
 $("sAdd").onclick=()=>addName("staff","sName");
+$("sKey").addEventListener("keydown",e=>{if(e.key==="Enter")$("sAdd").click()});
 $("sName").addEventListener("keydown",e=>{if(e.key==="Enter")$("sAdd").click()});
 function rename(kind,id){if(isLocked())return;const o=db[kind].find(x=>x.id===id);const v=prompt("New name:",o.name);if(v&&v.trim()){o.name=v.trim();save();render()}}
-function remove(kind,id){if(isLocked())return;
+async function remove(kind,id){if(isLocked())return;
   const used=kind==="staff"?db.logs.some(l=>l.staff.includes(id))||db.labs.some(l=>(l.lects||[]).includes(id)):db.logs.some(l=>l.lab===id);
-  if(!confirm(used?"This name is used in saved records, which will then show '(deleted)'. Delete anyway?":"Delete this entry?"))return;
+  const item=db[kind].find(x=>x.id===id);
+  if(cfg.hideSync){
+    if(kind==="staff"&&item&&item.pk){if(!await askPasskey([id],"delete"))return}
+    else if(!await confirmByName([item?item.name:""],used?"this item (it is used in saved entries, which will then show '(deleted)')":"this item"))return;
+  }
+  else if(!confirm(used?"This name is used in saved records, which will then show '(deleted)'. Delete anyway?":"Delete this entry?"))return;
   db[kind]=db[kind].filter(x=>x.id!==id);save();render();toast("Deleted");
 }
 
@@ -665,8 +684,17 @@ $("logSave").onclick=()=>{
   m.textContent="";editLog=null;$("lNote").value="";$("lDesc").value="";setPer([]);save();render();toast("Entry saved");
 };
 $("logCancel").onclick=()=>{editLog=null;render()};
-function editLogFn(id){editLog=id;render();window.scrollTo(0,0)}
-function delLog(id){if(confirm("Delete this entry?")){db.logs=db.logs.filter(x=>x.id!==id);save();render();toast("Entry deleted")}}
+async function editLogFn(id){
+  const e=db.logs.find(x=>x.id===id);if(!e)return;
+  if(!await guardEntry(e,"edit"))return;
+  editLog=id;render();window.scrollTo(0,0);
+}
+async function delLog(id){
+  const e=db.logs.find(x=>x.id===id);if(!e)return;
+  if(!cfg.hideSync&&!confirm("Delete this entry?"))return;
+  if(!await guardEntry(e,"delete"))return;
+  db.logs=db.logs.filter(x=>x.id!==id);save();render();toast("Entry deleted");
+}
 
 function renderLog(){
   const e=editLog&&db.logs.find(x=>x.id===editLog);
@@ -691,6 +719,67 @@ function sameSubjectClash(rec){
   })||null;
 }
 const sameMsg=sc=>nm(db.labs,sc.lab)+" ("+batchTxt(sc)+") is already logged on "+fmt(sc.date)+" for "+perTxt(sc.periods)+" by "+sc.staff.map(x=>nm(db.staff,x)).join(", ")+". Only one session per subject can be logged in the same FN or AN, whichever batch it is. Edit that entry if it needs changing.";
+
+/* ---- deletion guard: coworkers confirm with the first 4 letters of the first name ---- */
+const TITLES=/^(dr|prof|professor|mr|mrs|ms|miss|mx|er|smt|sri|shri)\.?$/i;
+function firstFour(name){
+  const first=String(name||"").trim().split(/\s+/).filter(w=>w&&!TITLES.test(w))[0]||"";
+  return Array.from(first.replace(/[^\p{L}]/gu,"")).slice(0,4).join("").toLowerCase();
+}
+async function confirmByName(names,what){
+  if(!cfg.hideSync)return confirm("Delete "+what+"?");
+  const keys=names.map(firstFour).filter(Boolean);
+  if(!keys.length)return confirm("Delete "+what+"?");
+  const ans=await askSecret("To delete "+what+", type the first 4 letters of the first name of the person it belongs to.",false);
+  if(ans===null)return false;
+  if(keys.includes(ans.trim().toLowerCase()))return true;
+  toast("That did not match, so nothing was deleted.");
+  return false;
+}
+
+/* ---- passkeys and answer box ---- */
+function askSecret(msg,secret){
+  return new Promise(res=>{
+    const ov=document.createElement("div");ov.className="modal";
+    ov.innerHTML=`<form class="mbox"><p>${esc(msg)}</p><input type="${secret?"password":"text"}" autocomplete="off" aria-label="Your answer"><div class="tools" style="margin-top:12px"><button class="btn" type="submit">OK</button><button class="btn ghost" type="button">Cancel</button></div></form>`;
+    document.body.appendChild(ov);
+    const inp=ov.querySelector("input"),done=v=>{ov.remove();res(v)};
+    ov.querySelector("form").onsubmit=e=>{e.preventDefault();done(inp.value)};
+    ov.querySelector("button[type=button]").onclick=()=>done(null);
+    ov.addEventListener("keydown",e=>{if(e.key==="Escape")done(null)});
+    setTimeout(()=>inp.focus(),30);
+  });
+}
+async function hashKey(id,key){
+  try{
+    if(!(window.crypto&&crypto.subtle))return "";
+    const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("pk:"+id+":"+String(key).trim()));
+    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+  }catch(e){return ""}
+}
+async function askPasskey(holders,action){
+  const v=await askSecret("Enter the passkey of one of the people on this entry to "+action+" it.",true);
+  if(v===null)return false;
+  if(v.trim()){for(const id of holders){const p=db.staff.find(x=>x.id===id);if(p&&p.pk&&p.pk===await hashKey(id,v))return true}}
+  toast("That passkey did not match.");
+  return false;
+}
+async function guardEntry(e,action){
+  if(!cfg.hideSync)return true;
+  const holders=e.staff.filter(id=>{const p=db.staff.find(x=>x.id===id);return p&&p.pk});
+  if(holders.length)return askPasskey(holders,action);
+  return action==="delete"?confirmByName(e.staff.map(x=>nm(db.staff,x)),"this entry"):true;
+}
+async function setKey(id){
+  if(cfg.hideSync)return;
+  const p=db.staff.find(x=>x.id===id);if(!p)return;
+  const v=await askSecret("New passkey for "+p.name+" (leave empty to remove the passkey).",true);
+  if(v===null)return;
+  if(!v.trim()){delete p.pk;save();render();toast("Passkey removed");return}
+  const h=await hashKey(id,v);
+  if(!h){toast("This browser cannot store passkeys safely here.");return}
+  p.pk=h;save();render();toast("Passkey saved for "+p.name);
+}
 
 /* ---- progress summary ---- */
 function ownSlots(subId,pid){
