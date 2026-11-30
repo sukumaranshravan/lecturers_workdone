@@ -678,15 +678,12 @@ function renderLog(){
 const halfOf=p=>p<=3?"F":"A";
 function sameSubjectClash(rec){
   if(!(rec.type==="lab"||rec.type==="theory")||!rec.lab||!rec.date)return null;
-  const bat=rec.batch||"ALL";
   return db.logs.find(l=>{
     if(l.id===editLog||l.lab!==rec.lab||l.date!==rec.date||!(isT)(l))return false;
-    const lb=l.batch||"ALL";
-    if(!(bat==="ALL"||lb==="ALL"||bat===lb))return false;
     return (rec.periods||[]).some(p=>(l.periods||[]).some(q=>halfOf(q)===halfOf(p)));
   })||null;
 }
-const sameMsg=sc=>nm(db.labs,sc.lab)+" ("+batchTxt(sc)+") is already logged on "+fmt(sc.date)+" for "+perTxt(sc.periods)+" by "+sc.staff.map(x=>nm(db.staff,x)).join(", ")+". Only one session per subject, batch and FN or AN can be logged. Edit that entry if it needs changing.";
+const sameMsg=sc=>nm(db.labs,sc.lab)+" ("+batchTxt(sc)+") is already logged on "+fmt(sc.date)+" for "+perTxt(sc.periods)+" by "+sc.staff.map(x=>nm(db.staff,x)).join(", ")+". Only one session per subject can be logged in the same FN or AN, whichever batch it is. Edit that entry if it needs changing.";
 
 /* ---- progress summary ---- */
 function ownSlots(subId,pid){
@@ -714,8 +711,8 @@ function renderSummary(){
     html=`<div class="sumtotal"><b>${esc(nm(db.staff,pid))}</b>: ${total} ${total===1?"hour":"hours"} completed${subs.length?" across "+subs.length+(subs.length===1?" subject":" subjects"):""}</div>`;
     if(!subs.length)html+=`<div class="empty">No sessions logged yet for ${esc(nm(db.staff,pid))}.</div>`;
     subs.forEach(s=>{
-      const max=limitOf(s),mine=ownSlots(s.id,pid).size,pb=perBatch(s);
-      html+=`<div class="sumrow"><div class="sumname">${esc(s.name)}${s.kind?` <span class="tag">${s.kind==="lab"?"Lab":"Theory"}</span>`:""}</div><div class="sumsub">Completed by ${esc(nm(db.staff,pid))}: <b>${mine} h</b></div>`;
+      const max=limitOf(s),pb=perBatch(s);
+      html+=`<div class="sumrow"><div class="sumname">${esc(s.name)}${s.kind?` <span class="tag">${s.kind==="lab"?"Lab":"Theory"}</span>`:""}</div>`;
       if(pb){[["BATCH-1","Batch 1: "],["BATCH-2","Batch 2: "]].forEach(([b,l])=>{const u=usedSlots(s.id,b).size;html+=bar(u,max)+line(l,u,max)})}
       else{const u=usedSlots(s.id,null).size;html+=bar(u,max)+line("Subject total: ",u,max)}
       html+=`</div>`;
