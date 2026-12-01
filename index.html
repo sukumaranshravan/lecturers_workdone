@@ -67,6 +67,8 @@ body.ro #staff td button,body.ro #lect td button,body.ro #labList td button{disp
 .bill th,.bill td{border:1px solid #333;padding:3px 6px;vertical-align:middle;color:#000;background:#fff}
 .bill th{font-size:11px;text-align:center;font-weight:700}
 .bill td{height:24px}.bill td.c{text-align:center}.bill .nw{white-space:nowrap}
+.bill td.hod{height:34px}
+.bill td.payrow{height:40px;vertical-align:bottom}
 .bill .lbl{font-weight:700;font-size:11px}.bill .cert{font-size:10px;line-height:1.35}.bill .sig{height:56px;vertical-align:top;font-size:11px}
 @media print{@page{size:A4 landscape;margin:0}header,nav,.noprint,button{display:none!important}body{background:#fff;color:#000}main{padding:0;max-width:none}.card{border:0;padding:0;margin:0}section{display:none}section.on{display:block}.paper{padding:9mm;min-width:0}.bill tr{page-break-inside:avoid}}
 
@@ -209,6 +211,33 @@ button.edit,button.link{color:var(--accent-text)}
 .tile b{color:var(--accent-text)}
 .sumsub b{color:var(--ink)}
 }
+@media print{
+.paper{padding:7mm!important;width:297mm;min-width:0!important;box-sizing:border-box;border-radius:0;box-shadow:none}
+.bh{font-size:14px;margin:0 0 3px}
+.meta{font-size:10px;margin-bottom:4px;gap:6px}
+.bill{font-size:10px}
+.bill th{font-size:9px;padding:2px 4px!important;line-height:1.15}
+.bill td{padding:1px 5px!important;height:17px!important;line-height:1.2}
+.bill .lbl{font-size:9px}
+.bill .cert{font-size:8px;line-height:1.25}
+.bill td.hod{height:26px!important}
+.bill td.sig{height:34px!important;font-size:9px}
+.bill td.payrow{height:30px!important}
+.pay{font-size:9.5px}
+}
+html.printing{}
+html.printing .paper{padding:7mm!important;width:297mm;min-width:0!important;box-sizing:border-box;border-radius:0;box-shadow:none}
+html.printing .bh{font-size:14px;margin:0 0 3px}
+html.printing .meta{font-size:10px;margin-bottom:4px;gap:6px}
+html.printing .bill{font-size:10px}
+html.printing .bill th{font-size:9px;padding:2px 4px!important;line-height:1.15}
+html.printing .bill td{padding:1px 5px!important;height:17px!important;line-height:1.2}
+html.printing .bill .lbl{font-size:9px}
+html.printing .bill .cert{font-size:8px;line-height:1.25}
+html.printing .bill td.hod{height:26px!important}
+html.printing .bill td.sig{height:34px!important;font-size:9px}
+html.printing .bill td.payrow{height:30px!important}
+html.printing .pay{font-size:9.5px}
 </style>
 </head>
 <body>
@@ -936,6 +965,22 @@ function initFx(){
   $("calPrev").onclick=()=>shift(-1);$("calNext").onclick=()=>shift(1);
 }
 
+/* ---- fit the printed bill on one page ---- */
+function fitPrint(on){
+  const root=document.documentElement,el=document.querySelector("#repOut .paper");
+  if(!el)return;
+  el.style.zoom="";el.style.width="";
+  if(!on){root.classList.remove("printing");return}
+  root.classList.add("printing");
+  const h=el.getBoundingClientRect().height;
+  const avail=208*96/25.4;                       // A4 landscape height (mm to px)
+  const z=Math.min(1,avail/h*0.985);
+  if(z<1){el.style.zoom=z.toFixed(3);el.style.width="calc(297mm / "+z.toFixed(3)+")"}
+}
+addEventListener("beforeprint",()=>fitPrint(true));
+addEventListener("afterprint",()=>fitPrint(false));
+if(matchMedia)matchMedia("print").addEventListener&&matchMedia("print").addEventListener("change",e=>{if(e.matches&&!document.documentElement.classList.contains("printing"))fitPrint(true);else if(!e.matches)fitPrint(false)});
+
 /* report */
 function reportRows(){
   const m=$("rMonth").value,s=$("rStaff").value==="__all"?"":$("rStaff").value;
@@ -986,10 +1031,10 @@ ${foot("Completed teaching hours in current month",g=>nfmt(curOf(g)))}
 ${foot("Cumulative Hours",g=>nfmt(prevOf(g)+curOf(g)))}
 ${foot("Maximum Teaching Hours",maxOf)}
 </tbody></table>
-<table class="bill" style="margin-top:-1px"><tr><td colspan="2" class="c lbl" style="height:34px">For HoD</td><td></td></tr>
+<table class="bill" style="margin-top:-1px"><tr><td colspan="2" class="c lbl hod">For HoD</td><td></td></tr>
 <tr><td class="c lbl" style="width:36%">No. of days worked:</td><td class="c lbl" style="width:12%">${dates.length}</td><td class="cert">${cert}</td></tr>
 <tr><td colspan="2" class="sig">Signature of Employee:</td><td class="sig">Signature of HoD with name and designation:</td></tr>
-<tr><td colspan="3" style="height:40px;vertical-align:bottom"><div class="pay"><span>Passed for payment Rs:</span><i class="dot" style="flex:2"></i><span>( Rupees</span><i class="dot" style="flex:5"></i><span>) at the rate of Rs:</span><i class="dot" style="flex:2"></i><span>as daily wage</span></div></td></tr></table>
+<tr><td colspan="3" class="payrow"><div class="pay"><span>Passed for payment Rs:</span><i class="dot" style="flex:2"></i><span>( Rupees</span><i class="dot" style="flex:5"></i><span>) at the rate of Rs:</span><i class="dot" style="flex:2"></i><span>as daily wage</span></div></td></tr></table>
 </div>
 <div class="noprint" style="color:var(--mute);font-size:13px;margin-top:10px;line-height:1.6">${note}</div>`;
 }
