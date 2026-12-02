@@ -186,6 +186,12 @@ section.on{animation:tabIn .3s ease}
 #logList th,#logList td{padding:9px 6px!important}
 #logList td:last-child{white-space:nowrap;width:1%}
 #logList td:last-child button{display:block;padding:3px 6px;margin:1px 0;text-align:left}
+.monthpick{display:flex;gap:6px}.monthpick input{flex:1;min-width:0}.monthpick button{padding:8px 14px}
+.detsum{margin:14px 0 0;font-weight:600;font-size:14px}
+#detOut table{font-size:13px}
+#detOut th,#detOut td{padding:9px 6px!important}
+#detOut td:last-child{white-space:nowrap;width:1%}
+#detOut td:last-child button{display:block;padding:3px 6px;margin:1px 0;text-align:left}
 .persum{font-size:14px;font-weight:600;margin:-6px 0 12px}
 .livewarn{margin:0 0 12px;font-size:14px;color:var(--warn)}
 .livewarn:not(:empty){border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent);border-radius:4px;padding:8px 12px}
@@ -249,7 +255,7 @@ html.printing .pay{font-size:9.5px}
 </header>
 <nav id="nav">
   <button data-t="log" class="on">Log duty</button>
-  <button data-t="mine">My entries</button>
+  <button data-t="details">Log details</button>
   <button data-t="report">Bill report</button>
   <button data-t="labs">Subjects</button>
   <button data-t="staff">Lecturers</button>
@@ -264,10 +270,13 @@ html.printing .pay{font-size:9.5px}
     <h2 id="logTitle">Log a lab session</h2>
     <div class="row">
       <div><label for="lDate">Date</label><input type="date" id="lDate"></div>
-      <div><label for="lType">Entry type</label><select id="lType"><option value="theory">Theory class</option><option value="lab">Lab session</option><option value="work">Other academic work (record only)</option><option value="remark">Remark / duty only</option></select></div>
+      <div><label for="lType">Entry type</label><select id="lType"><option value="theory">Theory class</option><option value="lab">Lab session</option><option value="special">Special or substitute class</option><option value="work">Other academic work (record only)</option><option value="remark">Remark / duty only</option></select></div>
       <div><label for="lWho">Lecturer</label><select id="lWho"></select></div>
       <div class="forteach"><label for="lLab" id="lSubLbl">Subject</label><select id="lLab"></select></div>
       <div id="lAllBox" class="hide" style="grid-column:1/-1;font-size:13px;color:var(--mute)">Showing subjects assigned to this lecturer. <button type="button" class="link" id="lAll">Show all subjects</button></div>
+      <div class="forsp hide" style="grid-column:1/-1"><label>Reason</label><div class="checks" id="lReason"><label><input type="radio" name="reason" value="special" checked>Special class</label><label><input type="radio" name="reason" value="sub">Took the class of an absent lecturer</label></div></div>
+      <div class="forsp forsub hide"><label for="lSubFor">Absent lecturer (optional)</label><select id="lSubFor"></select></div>
+      <div class="forsp hide"><label for="lSpHrs">Hours taken</label><input type="number" id="lSpHrs" min="1" max="8" step="1" value="1"></div>
       <div class="forbatch hide" style="grid-column:1/-1"><label>Batch</label><div class="checks" id="lBatch"><label><input type="radio" name="batch" value="ALL" checked>All students</label><label><input type="radio" name="batch" value="BATCH-1">Batch 1</label><label><input type="radio" name="batch" value="BATCH-2">Batch 2</label></div></div>
       <div class="fornon hide" style="grid-column:1/-1"><label for="lDesc">Description (shown in the bill)</label><input id="lDesc" placeholder="e.g. Course file work, Special class, Exam invigilation duty"></div>
     </div>
@@ -288,19 +297,17 @@ html.printing .pay{font-size:9.5px}
   <div class="card" id="sumCard"><h2>Progress summary</h2><select id="sumWho" aria-label="Show progress for"></select><div id="sumBody"></div></div></div>
 </section>
 
-<section id="mine">
+<section id="details">
   <div class="card">
-    <h2>My entries</h2>
-    <p style="margin:0 0 12px;color:var(--mute);font-size:14px">Pick your name and a month to see everything logged for you. You can edit or delete any entry from here.</p>
+    <h2>Log details</h2>
+    <p style="color:var(--mute);margin-top:0;font-size:14px">Choose your name and a month to see everything logged for you. You can edit or delete an entry from here, including older ones.</p>
     <div class="row">
-      <div><label for="mStaff">Lecturer name</label><select id="mStaff"></select></div>
-      <div><label for="mMonth">Month</label>
-        <div class="inline" style="margin:0"><button type="button" class="btn ghost" id="mPrev" aria-label="Previous month">‹</button><input type="month" id="mMonth"><button type="button" class="btn ghost" id="mNext" aria-label="Next month">›</button></div>
-      </div>
+      <div><label for="detWho">Name</label><select id="detWho"></select></div>
+      <div><label for="detMonth">Month</label><div class="monthpick"><button type="button" class="btn ghost" id="detPrev" aria-label="Previous month">‹</button><input type="month" id="detMonth"><button type="button" class="btn ghost" id="detNext" aria-label="Next month">›</button></div></div>
     </div>
-    <div id="mSum" style="font-size:14px;color:var(--mute)"></div>
+    <p class="detsum" id="detSum"></p>
   </div>
-  <div class="card scroll" id="mList"></div>
+  <div class="card scroll" id="detOut"></div>
 </section>
 
 <section id="report">
@@ -590,12 +597,10 @@ const fmt=d=>{const[a,b,c]=d.split("-");return `${c}-${b}-${a}`};
 function perTxt(p){p=(p||[]).slice().sort((x,y)=>x-y);const f=p.filter(x=>x<=3),a=p.filter(x=>x>3);return [f.length?"FN "+f.join(","):"",a.length?"AN "+a.join(","):""].filter(Boolean).join(" · ")||"-"}
 function setPer(arr){document.querySelectorAll("#lPer input").forEach(i=>i.checked=arr.includes(+i.value));if(typeof updatePerSum==="function")updatePerSum()}
 
-function showTab(t){
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#nav button,main section").forEach(e=>e.classList.remove("on"));
-  const b=document.querySelector('#nav button[data-t="'+t+'"]');if(b)b.classList.add("on");
-  $(t).classList.add("on");render();
-}
-document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+  b.classList.add("on");$(b.dataset.t).classList.add("on");render();
+});
 
 /* simple name lists */
 function listHtml(arr,kind){
@@ -649,18 +654,26 @@ const getSet=(id,d="")=>{const r=db.set.find(x=>x.id===id);return r?r.v:d};
 function setSet(id,v){const r=db.set.find(x=>x.id===id);if(r)r.v=v;else db.set.push({id,v});save()}
 const tType=l=>l.type||"lab";
 const isT=l=>{const t=tType(l);return t==="lab"||t==="theory"};
-function whatT(l){const t=tType(l);if(t==="lab"||t==="theory")return nm(db.labs,l.lab)+(t==="theory"?" (Theory)":" (Lab)");return (t==="work"?"Other work: ":"Remark: ")+(l.desc||"")}
+const isH=l=>isT(l)||tType(l)==="special";
+const getReason=()=>(document.querySelector("#lReason input:checked")||{}).value||"special";
+function setReason(v){const r=[...document.querySelectorAll("#lReason input")];(r.find(i=>i.value===v)||r[0]).checked=true}
+function fillSubFor(sel){$("lSubFor").innerHTML=opts(db.staff.filter(p=>p.id!==$("lWho").value),sel,"Choose lecturer")}
+const specialText=l=>l.sp==="sub"?"Substitution "+nm(db.labs,l.lab)+(l.subFor?" (for "+nm(db.staff,l.subFor)+")":""):"Special Class "+nm(db.labs,l.lab);
+function whatT(l){const t=tType(l);if(t==="lab"||t==="theory")return nm(db.labs,l.lab)+(t==="theory"?" (Theory)":" (Lab)");if(t==="special")return nm(db.labs,l.lab)+(l.sp==="sub"?" (Substitution"+(l.subFor?" for "+nm(db.staff,l.subFor):"")+")":" (Special class)");return (t==="work"?"Other work: ":"Remark: ")+(l.desc||"")}
 const what=l=>esc(whatT(l));
-const batchTxt=l=>!isT(l)?"-":(!l.batch||l.batch==="ALL"?"All students":"Batch "+l.batch.slice(-1));
+const batchTxt=l=>!isH(l)?"-":(!l.batch||l.batch==="ALL"?"All students":"Batch "+l.batch.slice(-1));
 const hrsOf=l=>(l.periods&&l.periods.length)?l.periods.length:(l.hrs||0);
 const nfmt=x=>String(+(+x).toFixed(2));
 const getBatch=()=>(document.querySelector("#lBatch input:checked")||{}).value||"ALL";
 function setBatch(b){const all=[...document.querySelectorAll("#lBatch input")];(all.find(i=>i.value===b)||all[0]).checked=true}
 function applyType(){
-  const t=$("lType").value,te=t==="lab"||t==="theory";
-  document.querySelectorAll(".forteach").forEach(e=>e.classList.toggle("hide",!te));
-  document.querySelectorAll(".forbatch").forEach(e=>e.classList.toggle("hide",t!=="lab"));
-  document.querySelectorAll(".fornon").forEach(e=>e.classList.toggle("hide",te));
+  const t=$("lType").value,te=t==="lab"||t==="theory",sp=t==="special",sub=sp&&getReason()==="sub";
+  document.querySelectorAll(".forteach").forEach(e=>e.classList.toggle("hide",!(te||sp)));
+  document.querySelectorAll(".forbatch").forEach(e=>e.classList.toggle("hide",!(t==="lab"||sp)));
+  document.querySelectorAll(".fornon").forEach(e=>e.classList.toggle("hide",te||sp));
+  document.querySelectorAll(".forsp").forEach(e=>e.classList.toggle("hide",!sp));
+  document.querySelectorAll(".forsub").forEach(e=>e.classList.toggle("hide",!sub));
+  [document.querySelector(".perhead"),$("lPer"),$("perSum")].forEach(e=>{if(e)e.classList.toggle("hide",sp)});
   $("lSubLbl").textContent=t==="theory"?"Subject (theory)":t==="lab"?"Subject (lab)":"Subject";
   $("lPerLbl").textContent=t==="remark"?"Periods (optional)":"Periods";
 }
@@ -679,6 +692,7 @@ $("lWho").onchange=()=>{
   const cur=$("lLab").value,sub=db.labs.find(x=>x.id===cur),who=$("lWho").value;
   const ok=!sub||!who||!(sub.lects||[]).length||sub.lects.includes(who);
   fillSubjects(ok?cur:"");
+  fillSubFor($("lSubFor").value);
 };
 $("lLab").onchange=()=>{
   const sub=db.labs.find(x=>x.id===$("lLab").value);
@@ -702,15 +716,19 @@ function classClash(rec){
 $("logSave").onclick=()=>{
   const t=$("lType").value,m=$("logMsg");
   const who=$("lWho").value,staff=who?[who]:[];
-  const periods=[...document.querySelectorAll("#lPer input:checked")].map(i=>+i.value).sort((a,b)=>a-b);
+  const periods=t==="special"?[]:[...document.querySelectorAll("#lPer input:checked")].map(i=>+i.value).sort((a,b)=>a-b);
   const rec={type:t,date:$("lDate").value,periods,staff};
   if(t==="lab"||t==="theory")Object.assign(rec,{lab:$("lLab").value,batch:t==="lab"?getBatch():"ALL",hrs:periods.length,note:$("lNote").value.trim(),desc:""});
+  else if(t==="special")Object.assign(rec,{lab:$("lLab").value,batch:getBatch(),hrs:Math.round(+$("lSpHrs").value)||0,sp:getReason(),subFor:getReason()==="sub"?$("lSubFor").value:"",note:$("lNote").value.trim(),desc:""});
   else Object.assign(rec,{lab:"",batch:"",hrs:0,note:"",desc:$("lDesc").value.trim()});
   if(!rec.date)return m.textContent="Pick a date.";
   if(!staff.length)return m.textContent="Choose the lecturer.";
   if(t==="lab"||t==="theory"){
     if(!rec.lab)return m.textContent="Choose a subject. Add subjects in the Subjects tab first.";
     if(!periods.length)return m.textContent="Select at least one period (FN 1-3 or AN 4-6).";
+  }else if(t==="special"){
+    if(!rec.lab)return m.textContent="Choose the subject the special class was for.";
+    if(!(rec.hrs>=1&&rec.hrs<=8))return m.textContent="Enter the hours taken (1 to 8).";
   }else{
     if(!rec.desc)return m.textContent="Describe the work or duty.";
     if(t==="work"&&!periods.length)return m.textContent="Select the periods for this work.";
@@ -728,9 +746,9 @@ $("logSave").onclick=()=>{
   }
   if(editLog){flashId=editLog;Object.assign(db.logs.find(x=>x.id===editLog),rec)}else{flashId=uid();db.logs.push({id:flashId,...rec})}
   setTimeout(()=>{flashId=null},1800);
-  m.textContent="";editLog=null;$("lNote").value="";$("lDesc").value="";setPer([]);save();render();toast("Entry saved");if(fromMine){fromMine=false;showTab("mine")}
+  m.textContent="";editLog=null;$("lNote").value="";$("lDesc").value="";setPer([]);save();render();toast("Entry saved");if(backToDetails){backToDetails=false;showTab("details")}
 };
-$("logCancel").onclick=()=>{editLog=null;if(fromMine){fromMine=false;showTab("mine")}else render()};
+$("logCancel").onclick=()=>{editLog=null;render();if(backToDetails){backToDetails=false;showTab("details")}};
 async function editLogFn(id){
   const e=db.logs.find(x=>x.id===id);if(!e)return;
   if(!await guardEntry(e,"edit"))return;
@@ -748,12 +766,13 @@ function renderLog(){
   $("logTitle").textContent=e?"Edit entry":"Log an entry";
   $("logCancel").style.display=e?"":"none";
   $("lDate").value=e?e.date:($("lDate").value||today());
-  if(e){$("lType").value=tType(e);setBatch(e.batch);$("lDesc").value=e.desc||"";$("lNote").value=e.note||"";setPer(e.periods||[])}
+  if(e){$("lType").value=tType(e);setBatch(e.batch);setReason(e.sp||"special");$("lSpHrs").value=e.type==="special"?e.hrs:1;$("lDesc").value=e.desc||"";$("lNote").value=e.note||"";setPer(e.periods||[])}
   applyType();
   $("lWho").innerHTML=opts(db.staff,e?e.staff[0]:$("lWho").value,"Choose lecturer");
+  fillSubFor(e?e.subFor:$("lSubFor").value);
   fillSubjects(e?e.lab:$("lLab").value);
   const rows=[...db.logs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
-  $("logList").innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Lecturer(s)</th><th>Hrs</th><th></th></tr></thead><tbody>${rows.map(l=>{const lab=isT(l);return `<tr${l.id===flashId?' class="flash"':''}><td>${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${l.staff.map(s=>`<span class="tag">${esc(nm(db.staff,s))}</span>`).join("")}</td><td>${lab?hrsOf(l):"-"}</td><td style="white-space:nowrap"><button class="edit" onclick="editLogFn('${l.id}')">Edit</button><button class="del" onclick="delLog('${l.id}')">Delete</button></td></tr>`}).join("")}</tbody></table>`:`<div class="empty">No entries logged yet.</div>`;
+  $("logList").innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Lecturer(s)</th><th>Hrs</th><th></th></tr></thead><tbody>${rows.map(l=>{const lab=isH(l);return `<tr${l.id===flashId?' class="flash"':''}><td>${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${l.staff.map(s=>`<span class="tag">${esc(nm(db.staff,s))}</span>`).join("")}</td><td>${lab?hrsOf(l):"-"}</td><td style="white-space:nowrap"><button class="edit" onclick="editLogFn('${l.id}')">Edit</button><button class="del" onclick="delLog('${l.id}')">Delete</button></td></tr>`}).join("")}</tbody></table>`:`<div class="empty">No entries logged yet.</div>`;
 }
 
 /* ---- one session per subject, batch and FN/AN ---- */
@@ -832,9 +851,9 @@ async function setKey(id){
 function ownSlots(subId,pid){
   const sem=getSet("sem"),set=new Set();
   db.logs.forEach(l=>{
-    if(l.lab!==subId||!l.staff.includes(pid)||!(isT)(l))return;
+    if(l.lab!==subId||!l.staff.includes(pid)||!(isH)(l))return;
     if(sem&&l.date<sem+"-01")return;
-    (l.periods||[]).forEach(p=>set.add(l.date+"|"+p));
+    if(tType(l)==="special"){for(let i=0;i<(l.hrs||0);i++)set.add("sp|"+l.id+"|"+i)}else (l.periods||[]).forEach(p=>set.add(l.date+"|"+p));
   });
   return set;
 }
@@ -874,17 +893,17 @@ const perBatch=(sub,type)=>sub.kind?sub.kind==="lab":(type?type==="lab":false);
 function usedSlots(subId,batch,excludeId){
   const set=new Set(),sem=getSet("sem");
   db.logs.forEach(l=>{
-    if(l.id===excludeId||l.lab!==subId||!(isT)(l))return;
+    if(l.id===excludeId||l.lab!==subId||!(isH)(l))return;
     if(sem&&l.date<sem+"-01")return;
     const lb=l.batch||"ALL";
     if(batch&&lb!=="ALL"&&lb!==batch)return;
-    (l.periods||[]).forEach(p=>set.add(l.date+"|"+p));
+    if(tType(l)==="special"){for(let i=0;i<(l.hrs||0);i++)set.add("sp|"+l.id+"|"+i)}else (l.periods||[]).forEach(p=>set.add(l.date+"|"+p));
   });
   return set;
 }
 function limitCheck(rec){
   const out={over:false,msg:"",info:""};
-  if(!(rec.type==="lab"||rec.type==="theory"))return out;
+  if(!(rec.type==="lab"||rec.type==="theory"||rec.type==="special"))return out;
   const sub=db.labs.find(x=>x.id===rec.lab);if(!sub)return out;
   const max=limitOf(sub);if(!max)return out;
   const pb=perBatch(sub,rec.type),bat=rec.batch||"ALL";
@@ -892,7 +911,7 @@ function limitCheck(rec){
   const infos=[],msgs=[];
   bats.forEach(b=>{
     const set=usedSlots(sub.id,b,editLog),used=set.size;
-    const add=(rec.periods||[]).filter(p=>!set.has(rec.date+"|"+p)).length,total=used+add;
+    const add=rec.type==="special"?(rec.hrs||0):(rec.periods||[]).filter(p=>!set.has(rec.date+"|"+p)).length,total=used+add;
     const label=sub.name+(b?" (Batch "+b.slice(-1)+")":"");
     infos.push(label+": "+used+" of "+max+" hours used"+(used<max?", "+(max-used)+" left":""));
     if(total>max){out.over=true;msgs.push(label+" has used "+used+" of "+max+" hours. This entry adds "+add+", which would make "+total+".")}
@@ -907,7 +926,7 @@ function usedTxt(sub){
 }
 
 /* ---- interactive layer ---- */
-let flashId=null,calView=null,calSeen=null;
+let flashId=null,calView=null,calSeen=null,backToDetails=false;
 const pad2=n=>String(n).padStart(2,"0");
 function toast(msg,kind){const box=$("toasts");if(!box)return;const t=document.createElement("div");t.className="toast"+(kind?" "+kind:"");t.textContent=msg;box.appendChild(t);setTimeout(()=>{t.classList.add("out");setTimeout(()=>t.remove(),320)},2200)}
 function countTo(el,to){
@@ -921,15 +940,15 @@ function formState(){
   const t=$("lType").value,te=(t==="lab"||t==="theory");
   const periods=[...document.querySelectorAll("#lPer input:checked")].map(i=>+i.value).sort((a,b)=>a-b);
   const staff=statsScope();
-  return {t,te,periods,staff,rec:{type:t,date:$("lDate").value,periods,staff,lab:te?$("lLab").value:"",batch:t==="lab"?getBatch():"ALL"}};
+  return {t,te,periods,staff,rec:{type:t,date:$("lDate").value,periods,staff,lab:(te||t==="special")?$("lLab").value:"",batch:(t==="lab"||t==="special")?getBatch():"ALL",hrs:t==="special"?Math.round(+$("lSpHrs").value)||0:0}};
 }
 function updatePerSum(){
   if(!$("perSum"))return;
   const {te,periods,staff,rec}=formState();
   $("perSum").textContent=periods.length?perTxt(periods)+(te?" · "+periods.length+(periods.length===1?" hour":" hours"):""):"No periods selected yet";
-  const lc=limitCheck(rec);$("limInfo").textContent=periods.length||te?lc.info:"";
+  const lc=limitCheck(rec);$("limInfo").textContent=(periods.length||te||rec.type==="special")?lc.info:"";
   let w="",wLink="";
-  if(rec.date&&periods.length&&staff.length){
+  if(rec.date&&(periods.length||rec.type==="special")&&staff.length){
     const clash=db.logs.find(l=>l.id!==editLog&&l.date===rec.date&&(l.periods||[]).some(p=>periods.includes(p))&&l.staff.some(x=>staff.includes(x)));
     if(clash)w=clash.staff.filter(x=>staff.includes(x)).map(x=>nm(db.staff,x)).join(", ")+" already has "+whatT(clash)+" in "+perTxt(clash.periods)+" on this date.";
     else{const sc=te?sameSubjectClash(rec):null;const cc=te&&!sc?classClash(rec):null;if(sc){w=sameMsg(sc);wLink=sc.id}else if(cc)w="This class already has "+nm(db.labs,cc.lab)+" ("+batchTxt(cc)+") in "+perTxt(cc.periods)+" on this date.";else if(lc.over)w="Limit reached. "+lc.msg+(cfg.hideSync?" Saving is blocked.":" You can still save it as admin.")}
@@ -941,7 +960,7 @@ function renderStats(){
   const dv=$("lDate").value||today(),ym=dv.slice(0,7),ids=statsScope();
   const rows=db.logs.filter(l=>l.date.startsWith(ym)&&(!ids.length||l.staff.some(x=>ids.includes(x))));
   countTo($("stE"),rows.length);
-  countTo($("stH"),rows.filter(isT).reduce((a,l)=>a+hrsOf(l),0));
+  countTo($("stH"),rows.filter(isH).reduce((a,l)=>a+hrsOf(l),0));
   countTo($("stD"),new Set(rows.map(l=>l.date)).size);
   $("stScope").textContent=(ids.length?ids.map(x=>nm(db.staff,x)).join(", "):"All lecturers")+" · "+MONTHS[+ym.slice(5)-1]+" "+ym.slice(0,4);
 }
@@ -970,6 +989,10 @@ function initFx(){
   const applyTheme=t=>{root.setAttribute("data-theme",t);tbtn.textContent=t==="dark"?"\u2600":"\u263E";tbtn.title=t==="dark"?"Switch to light mode":"Switch to dark mode";const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute("content",t==="dark"?"#0F172A":"#F8FAFC")};
   applyTheme(th);
   tbtn.onclick=()=>{th=root.getAttribute("data-theme")==="dark"?"light":"dark";applyTheme(th);try{localStorage.setItem(KEY+".theme",th)}catch(e){}};
+  // log details tab
+  $("detWho").onchange=()=>{try{localStorage.setItem(KEY+".me",$("detWho").value)}catch(e){}renderDetails()};
+  $("detMonth").onchange=renderDetails;
+  $("detPrev").onclick=()=>shiftDetMonth(-1);$("detNext").onclick=()=>shiftDetMonth(1);
   // sliding tab underline
   const nav=$("nav"),ind=document.createElement("span");ind.className="navind";nav.appendChild(ind);
   const move=()=>{const b=nav.querySelector("button.on");if(b){ind.style.width=b.offsetWidth+"px";ind.style.left=b.offsetLeft+"px"}};
@@ -978,6 +1001,8 @@ function initFx(){
   // live stats, calendar, period summary and clash warning
   $("lPer").insertAdjacentHTML("afterend",'<div id="perSum" class="persum"></div><div id="limInfo" class="liminfo"></div><div id="liveWarn" class="livewarn" role="status"></div>');
   $("log").addEventListener("change",renderSide);
+  $("lReason").addEventListener("change",()=>{applyType();renderSide()});
+  $("lSpHrs").addEventListener("input",renderSide);
   $("calGrid").onclick=e=>{const b=e.target.closest("button[data-d]");if(!b)return;$("lDate").value=b.dataset.d;renderSide()};
   const shift=k=>{const[y,m]=calView.split("-").map(Number),d=new Date(y,m-1+k,1);calView=d.getFullYear()+"-"+pad2(d.getMonth()+1);renderCal()};
   $("calPrev").onclick=()=>shift(-1);$("calNext").onclick=()=>shift(1);
@@ -999,6 +1024,37 @@ addEventListener("beforeprint",()=>fitPrint(true));
 addEventListener("afterprint",()=>fitPrint(false));
 if(matchMedia)matchMedia("print").addEventListener&&matchMedia("print").addEventListener("change",e=>{if(e.matches&&!document.documentElement.classList.contains("printing"))fitPrint(true);else if(!e.matches)fitPrint(false)});
 
+/* ---- log details tab ---- */
+const MIN_P=l=>(l.periods&&l.periods.length)?Math.min(...l.periods):9;
+function showTab(t){const b=document.querySelector('#nav button[data-t="'+t+'"]');if(b)b.click()}
+async function detailEdit(id){
+  await editLogFn(id);
+  if(editLog===id){backToDetails=true;showTab("log");window.scrollTo(0,0)}
+}
+function renderDetails(){
+  const sel=$("detWho");if(!sel)return;
+  let cur=sel.value;
+  if(!cur){try{cur=localStorage.getItem(KEY+".me")||""}catch(e){}}
+  sel.innerHTML='<option value="">Choose your name</option>'+db.staff.map(p=>`<option value="${p.id}"${p.id===cur?" selected":""}>${esc(p.name)}</option>`).join("");
+  if(!$("detMonth").value)$("detMonth").value=today().slice(0,7);
+  const pid=sel.value,mo=$("detMonth").value,out=$("detOut");
+  if(!pid){out.innerHTML='<div class="empty">Choose your name and a month to see your entries.</div>';$("detSum").textContent="";return}
+  const label=MONTHS[+mo.slice(5)-1]+" "+mo.slice(0,4);
+  const rows=db.logs.filter(l=>l.staff.includes(pid)&&l.date.startsWith(mo)).sort((a,b)=>a.date.localeCompare(b.date)||MIN_P(a)-MIN_P(b));
+  const hrs=rows.filter(isH).reduce((a,l)=>a+hrsOf(l),0),days=new Set(rows.map(l=>l.date)).size;
+  $("detSum").textContent=rows.length?nm(db.staff,pid)+" · "+label+" · "+rows.length+(rows.length===1?" entry":" entries")+" · "+nfmt(hrs)+" teaching hours · "+days+(days===1?" day":" days"):"";
+  if(!rows.length){out.innerHTML='<div class="empty">No entries for '+esc(nm(db.staff,pid))+' in '+label+'.</div>';return}
+  const withCol=rows.some(l=>l.staff.length>1);
+  out.innerHTML='<table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Hrs</th>'+(withCol?'<th>Also with</th>':'')+'<th>Notes</th><th></th></tr></thead><tbody>'+rows.map(l=>{
+    const te=(isH)(l);
+    return `<tr><td>${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${te?hrsOf(l):"-"}</td>${withCol?`<td>${l.staff.filter(x=>x!==pid).map(x=>`<span class="tag">${esc(nm(db.staff,x))}</span>`).join("")}</td>`:""}<td>${esc(l.note||"")}</td><td><button class="edit" onclick="detailEdit('${l.id}')">Edit</button><button class="del" onclick="delLog('${l.id}')">Delete</button></td></tr>`;
+  }).join("")+'</tbody></table>';
+}
+function shiftDetMonth(k){
+  const v=$("detMonth").value||today().slice(0,7),d=new Date(+v.slice(0,4),+v.slice(5,7)-1+k,1);
+  $("detMonth").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");renderDetails();
+}
+
 /* report */
 function reportRows(){
   const m=$("rMonth").value,s=$("rStaff").value==="__all"?"":$("rStaff").value;
@@ -1006,9 +1062,9 @@ function reportRows(){
 }
 function sheet(rows,s,mo){
   if(!rows.length)return `<div class="empty">No entries for this lecturer in this month.</div>`;
-  const lab=rows.filter(l=>isT(l));
+  const lab=rows.filter(l=>isH(l));
   const sem0=getSet("sem");
-  const hist=mo?db.logs.filter(l=>l.staff.includes(s)&&isT(l)&&l.date.slice(0,7)<=mo&&(!sem0||l.date>=sem0+"-01")).sort((a,b)=>a.date.localeCompare(b.date)):[];
+  const hist=mo?db.logs.filter(l=>l.staff.includes(s)&&isH(l)&&l.date.slice(0,7)<=mo&&(!sem0||l.date>=sem0+"-01")).sort((a,b)=>a.date.localeCompare(b.date)):[];
   const colRows=hist.length?hist:lab;
   const groups=[];
   colRows.forEach(l=>{let g=groups.find(x=>x.lab===l.lab);if(!g){g={lab:l.lab,cols:[]};groups.push(g)}const b=l.batch||"ALL";if(!g.cols.some(c=>c.b===b))g.cols.push({k:l.lab+"|"+b,b})});
@@ -1022,12 +1078,12 @@ function sheet(rows,s,mo){
     const day=rows.filter(l=>l.date===d);
     const cells=flat.map(c=>`<td class="c">${per(day.filter(l=>isT(l)&&(l.lab+"|"+(l.batch||"ALL"))===c.k).flatMap(l=>l.periods||[]))}</td>`).join("");
     const works=day.filter(l=>tType(l)==="work");
-    const rem=[...day.filter(l=>tType(l)==="remark").map(l=>l.desc||""),...day.filter(l=>isT(l)&&l.note).map(l=>l.note)].map(esc).join("; ");
+    const rem=[...day.filter(l=>tType(l)==="remark").map(l=>l.desc||""),...day.filter(l=>tType(l)==="special").map(l=>specialText(l)),...day.filter(l=>isT(l)&&l.note).map(l=>l.note)].map(esc).join("; ");
     return `<tr><td class="c">${i+1}</td><td class="c nw">${dshort(d)}</td>${cells}<td>${works.map(l=>esc(l.desc||"")).join("<br>")}</td><td class="c">${works.map(l=>per(l.periods||[])).join("<br>")}</td><td>${rem}</td></tr>`;
   }).join("");
   const mx=getSet("max"),sem=getSet("sem"),start=mo?mo+"-01":"";
   const curOf=g=>lab.filter(l=>l.lab===g.lab).reduce((a,l)=>a+hrsOf(l),0);
-  const prevRows=g=>mo?db.logs.filter(l=>l.staff.includes(s)&&isT(l)&&l.lab===g.lab&&l.date<start&&(!sem||l.date>=sem+"-01")):[];
+  const prevRows=g=>mo?db.logs.filter(l=>l.staff.includes(s)&&isH(l)&&l.lab===g.lab&&l.date<start&&(!sem||l.date>=sem+"-01")):[];
   const prevOf=g=>prevRows(g).reduce((a,l)=>a+hrsOf(l),0);
   const maxOf=g=>{const v=L(g).max;return (v!==undefined&&v!=="")?nfmt(v):(mx===""?"":nfmt(mx))};
   const month=mo?MONTHS[+mo.slice(5)-1]+" "+mo.slice(0,4):"All months";
@@ -1058,9 +1114,9 @@ ${foot("Maximum Teaching Hours",maxOf)}
 }
 function listView(rows){
   if(!rows.length)return `<div class="empty">No entries for this selection.</div>`;
-  const hr=r=>r.reduce((a,l)=>a+(isT(l)?hrsOf(l):0),0);
+  const hr=r=>r.reduce((a,l)=>a+(isH(l)?hrsOf(l):0),0);
   const sum=`<h2>Summary by lecturer</h2><table><thead><tr><th>Lecturer</th><th>Days</th><th>Teaching periods</th><th>Teaching hours</th></tr></thead><tbody>${db.staff.map(p=>{const r=rows.filter(l=>l.staff.includes(p.id));return `<tr><td>${esc(p.name)}</td><td>${new Set(r.map(l=>l.date)).size}</td><td>${r.filter(l=>isT(l)).reduce((a,l)=>a+(l.periods||[]).length,0)}</td><td>${nfmt(hr(r))}</td></tr>`}).join("")}</tbody></table><p class="noprint" style="color:var(--mute);font-size:13px">Choose a lecturer above to see the bill sheet.</p>`;
-  return sum+`<h2>All entries</h2><table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Lecturer(s)</th><th>Hrs</th></tr></thead><tbody>${rows.map(l=>{const lab=isT(l);return `<tr${l.id===flashId?' class="flash"':''}><td>${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${l.staff.map(x=>esc(nm(db.staff,x))).join(", ")}</td><td>${lab?hrsOf(l):"-"}</td></tr>`}).join("")}</tbody></table>`;
+  return sum+`<h2>All entries</h2><table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Lecturer(s)</th><th>Hrs</th></tr></thead><tbody>${rows.map(l=>{const lab=isH(l);return `<tr${l.id===flashId?' class="flash"':''}><td>${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${l.staff.map(x=>esc(nm(db.staff,x))).join(", ")}</td><td>${lab?hrsOf(l):"-"}</td></tr>`}).join("")}</tbody></table>`;
 }
 function renderReport(){
   if(!$("rMonth").value)$("rMonth").value=today().slice(0,7);
@@ -1083,7 +1139,7 @@ $("rDesig").onchange=()=>{const s=$("rStaff").value;if(s&&s!=="__all")setSet("de
 $("rSem").onchange=()=>{setSet("sem",$("rSem").value);renderReport()};
 $("csvBtn").onclick=()=>{
   const q=v=>`"${String(v).replace(/"/g,'""')}"`;
-  const lines=[["Date","Periods","Entry","Batch","Lecturer(s)","Hours","Remarks"].join(",")].concat(reportRows().map(l=>{const lab=isT(l);return [fmt(l.date),perTxt(l.periods),whatT(l),batchTxt(l),l.staff.map(x=>nm(db.staff,x)).join("; "),lab?hrsOf(l):"",lab?(l.note||""):""].map(q).join(",")}));
+  const lines=[["Date","Periods","Entry","Batch","Lecturer(s)","Hours","Remarks"].join(",")].concat(reportRows().map(l=>{const lab=isH(l);return [fmt(l.date),perTxt(l.periods),whatT(l),batchTxt(l),l.staff.map(x=>nm(db.staff,x)).join("; "),lab?hrsOf(l):"",lab?(l.note||""):""].map(q).join(",")}));
   dl("lab-duty-"+($("rMonth").value||"all")+".csv","text/csv","\ufeff"+lines.join("\n"));
 };
 
@@ -1099,25 +1155,6 @@ $("impFile").onchange=e=>{
   r.readAsText(f);e.target.value="";
 };
 
-/* ---- My entries: a lecturer's own entries for one month ---- */
-let fromMine=false;
-function mineMonth(d){const v=$("mMonth").value||today().slice(0,7);let y=+v.slice(0,4),m=+v.slice(5)+d;while(m<1){m+=12;y--}while(m>12){m-=12;y++}$("mMonth").value=y+"-"+String(m).padStart(2,"0");renderMine()}
-function renderMine(){
-  if(!$("mMonth").value)$("mMonth").value=today().slice(0,7);
-  let cur=$("mStaff").value;
-  if(!cur){try{cur=localStorage.getItem(KEY+".me")||""}catch(e){}}
-  $("mStaff").innerHTML=opts(db.staff,cur,"Select your name");
-  const s=$("mStaff").value,mo=$("mMonth").value;
-  if(!s){$("mSum").textContent="";$("mList").innerHTML='<div class="empty">Choose your name above to see your entries for the month.</div>';return}
-  const rows=db.logs.filter(l=>l.date.startsWith(mo)&&(l.staff||[]).includes(s)).sort((a,b)=>a.date.localeCompare(b.date)||Math.min(...(a.periods.length?a.periods:[9]))-Math.min(...(b.periods.length?b.periods:[9])));
-  const hrs=rows.filter(isT).reduce((t,l)=>t+hrsOf(l),0),days=new Set(rows.map(l=>l.date)).size;
-  $("mSum").textContent=rows.length?rows.length+(rows.length>1?" entries":" entry")+" · "+nfmt(hrs)+" teaching hours · "+days+(days>1?" days":" day"):"";
-  $("mList").innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Hrs</th><th>Remarks</th><th></th></tr></thead><tbody>${rows.map(l=>`<tr${l.id===flashId?' class="flash"':''}><td style="white-space:nowrap">${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${isT(l)?hrsOf(l):"-"}</td><td>${esc(l.note||"")}</td><td style="white-space:nowrap"><button class="edit" onclick="mineEdit('${l.id}')">Edit</button><button class="del" onclick="delLog('${l.id}')">Delete</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty">No entries for this lecturer in the selected month.</div>';
-}
-async function mineEdit(id){await editLogFn(id);if(editLog===id){fromMine=true;showTab("log");window.scrollTo(0,0)}}
-$("mStaff").onchange=()=>{try{localStorage.setItem(KEY+".me",$("mStaff").value)}catch(e){}renderMine()};
-$("mMonth").onchange=renderMine;$("mPrev").onclick=()=>mineMonth(-1);$("mNext").onclick=()=>mineMonth(1);
-
 function render(){
   $("staffList").innerHTML=listHtml(db.staff,"staff");
   const bsel=[...document.querySelectorAll("#bLects input:checked")].map(i=>i.value);
@@ -1125,7 +1162,7 @@ function render(){
   $("labTitle").textContent=editLab?"Edit subject":"Add a subject";
   $("labCancel").style.display=editLab?"":"none";
   $("labList").innerHTML=db.labs.length?`<table><thead><tr><th>Subject</th><th>Type</th><th>Class</th><th>Lecturers</th><th>Max hrs</th><th>Hours used</th><th></th></tr></thead><tbody>${db.labs.map(l=>`<tr><td>${esc(l.name)}</td><td>${l.kind==="lab"?"Lab":l.kind==="theory"?"Theory":"-"}</td><td>${esc(l.code||"")}</td><td>${(l.lects||[]).map(x=>`<span class="tag">${esc(nm(db.staff,x))}</span>`).join("")}</td><td>${esc(l.max||"")}</td><td>${usedTxt(l)}</td><td style="text-align:right;white-space:nowrap"><button class="edit" onclick="editLabFn('${l.id}')">Edit</button><button class="del" onclick="remove('labs','${l.id}')">Delete</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty">No subjects yet. Add them above.</div>`;
-  renderLog();renderSide();renderMine();renderReport();applyLock();
+  renderLog();renderSide();renderDetails();renderReport();applyLock();
 }
 document.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>setPer(b.dataset.per?b.dataset.per.split(",").map(Number):[]));
 initFx();
