@@ -244,6 +244,15 @@ html.printing .bill td.hod{height:26px!important}
 html.printing .bill td.sig{height:34px!important;font-size:9px}
 html.printing .bill td.payrow{height:30px!important}
 html.printing .pay{font-size:9.5px}
+/* native pickers follow the theme (month and date boxes were hard to see in dark mode) */
+@media screen{
+:root{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+}
+@media screen and (prefers-color-scheme:dark){
+:root:not([data-theme]){color-scheme:dark}
+}
 </style>
 </head>
 <body>
@@ -270,7 +279,7 @@ html.printing .pay{font-size:9.5px}
     <h2 id="logTitle">Log a lab session</h2>
     <div class="row">
       <div><label for="lDate">Date</label><input type="date" id="lDate"></div>
-      <div><label for="lType">Entry type</label><select id="lType"><option value="theory">Theory class</option><option value="lab">Lab session</option><option value="special">Special or substitute class</option><option value="work">Other academic work (record only)</option><option value="remark">Remark / duty only</option></select></div>
+      <div><label for="lType">Entry type</label><select id="lType"><option value="theory">Theory class</option><option value="lab">Lab session</option><option value="special">Faculty Absent/Other</option><option value="work">Other academic work (record only)</option><option value="remark">Remark / duty only</option></select></div>
       <div><label for="lWho">Lecturer</label><select id="lWho"></select></div>
       <div class="forteach"><label for="lLab" id="lSubLbl">Subject</label><select id="lLab"></select></div>
       <div id="lAllBox" class="hide" style="grid-column:1/-1;font-size:13px;color:var(--mute)">Showing subjects assigned to this lecturer. <button type="button" class="link" id="lAll">Show all subjects</button></div>
@@ -659,7 +668,7 @@ const getReason=()=>(document.querySelector("#lReason input:checked")||{}).value
 function setReason(v){const r=[...document.querySelectorAll("#lReason input")];(r.find(i=>i.value===v)||r[0]).checked=true}
 function fillSubFor(sel){$("lSubFor").innerHTML=opts(db.staff.filter(p=>p.id!==$("lWho").value),sel,"Choose lecturer")}
 const specialText=l=>l.sp==="sub"?"Substitution "+nm(db.labs,l.lab)+(l.subFor?" (for "+nm(db.staff,l.subFor)+")":""):"Special Class "+nm(db.labs,l.lab);
-function whatT(l){const t=tType(l);if(t==="lab"||t==="theory")return nm(db.labs,l.lab)+(t==="theory"?" (Theory)":" (Lab)");if(t==="special")return nm(db.labs,l.lab)+(l.sp==="sub"?" (Substitution"+(l.subFor?" for "+nm(db.staff,l.subFor):"")+")":" (Special class)");return (t==="work"?"Other work: ":"Remark: ")+(l.desc||"")}
+function whatT(l){const t=tType(l);if(t==="lab"||t==="theory")return nm(db.labs,l.lab)+(t==="theory"?" (Theory)":" (Lab)");if(t==="special")return nm(db.labs,l.lab)+(l.sp==="sub"?" (Substitution"+(l.subFor?" for "+nm(db.staff,l.subFor):"")+")":" (Special entry)");return (t==="work"?"Other work: ":"Remark: ")+(l.desc||"")}
 const what=l=>esc(whatT(l));
 const batchTxt=l=>!isH(l)?"-":(!l.batch||l.batch==="ALL"?"All students":"Batch "+l.batch.slice(-1));
 const hrsOf=l=>(l.periods&&l.periods.length)?l.periods.length:(l.hrs||0);
@@ -727,12 +736,14 @@ $("logSave").onclick=()=>{
     if(!rec.lab)return m.textContent="Choose a subject. Add subjects in the Subjects tab first.";
     if(!periods.length)return m.textContent="Select at least one period (FN 1-3 or AN 4-6).";
   }else if(t==="special"){
-    if(!rec.lab)return m.textContent="Choose the subject the special class was for.";
+    if(!rec.lab)return m.textContent="Choose the subject for this special entry.";
     if(!(rec.hrs>=1&&rec.hrs<=8))return m.textContent="Enter the hours taken (1 to 8).";
   }else{
     if(!rec.desc)return m.textContent="Describe the work or duty.";
     if(t==="work"&&!periods.length)return m.textContent="Select the periods for this work.";
   }
+  const sd=specialDup(rec);
+  if(sd){m.innerHTML=esc(specialDupMsg(sd))+' <button type="button" class="link" onclick="editLogFn(\''+sd.id+'\')">Open that entry to correct it</button>';return}
   const clash=db.logs.find(l=>l.id!==editLog&&l.date===rec.date&&(l.periods||[]).some(p=>periods.includes(p))&&l.staff.some(x=>staff.includes(x)));
   if(clash){const who=clash.staff.filter(x=>staff.includes(x)).map(x=>nm(db.staff,x)).join(", ");return m.textContent=who+" already logged for "+whatT(clash)+(tType(clash)==="lab"?" - "+batchTxt(clash):"")+" ("+perTxt(clash.periods)+") on this date. Check the periods.";}
   const sc=sameSubjectClash(rec);
@@ -775,6 +786,12 @@ function renderLog(){
   $("logList").innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Lecturer(s)</th><th>Hrs</th><th></th></tr></thead><tbody>${rows.map(l=>{const lab=isH(l);return `<tr${l.id===flashId?' class="flash"':''}><td>${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${l.staff.map(s=>`<span class="tag">${esc(nm(db.staff,s))}</span>`).join("")}</td><td>${lab?hrsOf(l):"-"}</td><td style="white-space:nowrap"><button class="edit" onclick="editLogFn('${l.id}')">Edit</button><button class="del" onclick="delLog('${l.id}')">Delete</button></td></tr>`}).join("")}</tbody></table>`:`<div class="empty">No entries logged yet.</div>`;
 }
 
+/* ---- one special entry per subject per day ---- */
+function specialDup(rec){
+  if(rec.type!=="special"||!rec.lab||!rec.date)return null;
+  return db.logs.find(l=>l.id!==editLog&&tType(l)==="special"&&l.lab===rec.lab&&l.date===rec.date)||null;
+}
+const specialDupMsg=l=>"A special entry for "+nm(db.labs,l.lab)+" is already logged on "+fmt(l.date)+" by "+l.staff.map(x=>nm(db.staff,x)).join(", ")+". Only one special entry per subject per day is allowed.";
 /* ---- one session per subject, batch and FN/AN ---- */
 const halfOf=p=>p<=3?"F":"A";
 function sameSubjectClash(rec){
@@ -950,7 +967,9 @@ function updatePerSum(){
   let w="",wLink="";
   if(rec.date&&(periods.length||rec.type==="special")&&staff.length){
     const clash=db.logs.find(l=>l.id!==editLog&&l.date===rec.date&&(l.periods||[]).some(p=>periods.includes(p))&&l.staff.some(x=>staff.includes(x)));
-    if(clash)w=clash.staff.filter(x=>staff.includes(x)).map(x=>nm(db.staff,x)).join(", ")+" already has "+whatT(clash)+" in "+perTxt(clash.periods)+" on this date.";
+    const sd=specialDup(rec);
+    if(sd){w=specialDupMsg(sd);wLink=sd.id}
+    else if(clash)w=clash.staff.filter(x=>staff.includes(x)).map(x=>nm(db.staff,x)).join(", ")+" already has "+whatT(clash)+" in "+perTxt(clash.periods)+" on this date.";
     else{const sc=te?sameSubjectClash(rec):null;const cc=te&&!sc?classClash(rec):null;if(sc){w=sameMsg(sc);wLink=sc.id}else if(cc)w="This class already has "+nm(db.labs,cc.lab)+" ("+batchTxt(cc)+") in "+perTxt(cc.periods)+" on this date.";else if(lc.over)w="Limit reached. "+lc.msg+(cfg.hideSync?" Saving is blocked.":" You can still save it as admin.")}
   }
   $("liveWarn").innerHTML=esc(w)+(wLink?' <button type="button" class="link" onclick="editLogFn(\''+wLink+'\')">Open that entry to correct it</button>':"");
