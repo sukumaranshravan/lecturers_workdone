@@ -980,7 +980,7 @@ function renderStats(){
   const rows=db.logs.filter(l=>l.date.startsWith(ym)&&(!ids.length||l.staff.some(x=>ids.includes(x))));
   countTo($("stE"),rows.length);
   countTo($("stH"),rows.filter(isH).reduce((a,l)=>a+hrsOf(l),0));
-  countTo($("stD"),new Set(rows.map(l=>l.date)).size);
+  countTo($("stD"),new Set(rows.filter(l=>tType(l)!=="special").map(l=>l.date)).size);
   $("stScope").textContent=(ids.length?ids.map(x=>nm(db.staff,x)).join(", "):"All lecturers")+" · "+MONTHS[+ym.slice(5)-1]+" "+ym.slice(0,4);
 }
 function renderCal(){
@@ -1060,7 +1060,7 @@ function renderDetails(){
   if(!pid){out.innerHTML='<div class="empty">Choose your name and a month to see your entries.</div>';$("detSum").textContent="";return}
   const label=MONTHS[+mo.slice(5)-1]+" "+mo.slice(0,4);
   const rows=db.logs.filter(l=>l.staff.includes(pid)&&l.date.startsWith(mo)).sort((a,b)=>a.date.localeCompare(b.date)||MIN_P(a)-MIN_P(b));
-  const hrs=rows.filter(isH).reduce((a,l)=>a+hrsOf(l),0),days=new Set(rows.map(l=>l.date)).size;
+  const hrs=rows.filter(isH).reduce((a,l)=>a+hrsOf(l),0),days=new Set(rows.filter(l=>tType(l)!=="special").map(l=>l.date)).size;
   $("detSum").textContent=rows.length?nm(db.staff,pid)+" · "+label+" · "+rows.length+(rows.length===1?" entry":" entries")+" · "+nfmt(hrs)+" teaching hours · "+days+(days===1?" day":" days"):"";
   if(!rows.length){out.innerHTML='<div class="empty">No entries for '+esc(nm(db.staff,pid))+' in '+label+'.</div>';return}
   const withCol=rows.some(l=>l.staff.length>1);
@@ -1092,12 +1092,12 @@ function sheet(rows,s,mo){
   const flat=groups.flatMap(g=>g.cols),n=flat.length;
   const L=g=>db.labs.find(x=>x.id===g.lab)||{name:"",code:""};
   const per=a=>[...new Set(a)].sort((x,y)=>x-y).join(",");
-  const dates=[...new Set(rows.map(l=>l.date))].sort();
+  const dates=[...new Set(rows.filter(l=>tType(l)!=="special").map(l=>l.date))].sort();
   const body=dates.map((d,i)=>{
     const day=rows.filter(l=>l.date===d);
     const cells=flat.map(c=>`<td class="c">${per(day.filter(l=>isT(l)&&(l.lab+"|"+(l.batch||"ALL"))===c.k).flatMap(l=>l.periods||[]))}</td>`).join("");
     const works=day.filter(l=>tType(l)==="work");
-    const rem=[...day.filter(l=>tType(l)==="remark").map(l=>l.desc||""),...day.filter(l=>tType(l)==="special").map(l=>specialText(l)),...day.filter(l=>isT(l)&&l.note).map(l=>l.note)].map(esc).join("; ");
+    const rem=[...day.filter(l=>tType(l)==="remark").map(l=>l.desc||""),...day.filter(l=>isT(l)&&l.note).map(l=>l.note)].map(esc).join("; ");
     return `<tr><td class="c">${i+1}</td><td class="c nw">${dshort(d)}</td>${cells}<td>${works.map(l=>esc(l.desc||"")).join("<br>")}</td><td class="c">${works.map(l=>per(l.periods||[])).join("<br>")}</td><td>${rem}</td></tr>`;
   }).join("");
   const mx=getSet("max"),sem=getSet("sem"),start=mo?mo+"-01":"";
@@ -1134,7 +1134,7 @@ ${foot("Maximum Teaching Hours",maxOf)}
 function listView(rows){
   if(!rows.length)return `<div class="empty">No entries for this selection.</div>`;
   const hr=r=>r.reduce((a,l)=>a+(isH(l)?hrsOf(l):0),0);
-  const sum=`<h2>Summary by lecturer</h2><table><thead><tr><th>Lecturer</th><th>Days</th><th>Teaching periods</th><th>Teaching hours</th></tr></thead><tbody>${db.staff.map(p=>{const r=rows.filter(l=>l.staff.includes(p.id));return `<tr><td>${esc(p.name)}</td><td>${new Set(r.map(l=>l.date)).size}</td><td>${r.filter(l=>isT(l)).reduce((a,l)=>a+(l.periods||[]).length,0)}</td><td>${nfmt(hr(r))}</td></tr>`}).join("")}</tbody></table><p class="noprint" style="color:var(--mute);font-size:13px">Choose a lecturer above to see the bill sheet.</p>`;
+  const sum=`<h2>Summary by lecturer</h2><table><thead><tr><th>Lecturer</th><th>Days</th><th>Teaching periods</th><th>Teaching hours</th></tr></thead><tbody>${db.staff.map(p=>{const r=rows.filter(l=>l.staff.includes(p.id));return `<tr><td>${esc(p.name)}</td><td>${new Set(r.filter(l=>tType(l)!=="special").map(l=>l.date)).size}</td><td>${r.filter(l=>isT(l)).reduce((a,l)=>a+(l.periods||[]).length,0)}</td><td>${nfmt(hr(r))}</td></tr>`}).join("")}</tbody></table><p class="noprint" style="color:var(--mute);font-size:13px">Choose a lecturer above to see the bill sheet.</p>`;
   return sum+`<h2>All entries</h2><table><thead><tr><th>Date</th><th>Periods</th><th>Entry</th><th>Batch</th><th>Lecturer(s)</th><th>Hrs</th></tr></thead><tbody>${rows.map(l=>{const lab=isH(l);return `<tr${l.id===flashId?' class="flash"':''}><td>${fmt(l.date)}</td><td>${perTxt(l.periods)}</td><td>${what(l)}</td><td>${batchTxt(l)}</td><td>${l.staff.map(x=>esc(nm(db.staff,x))).join(", ")}</td><td>${lab?hrsOf(l):"-"}</td></tr>`}).join("")}</tbody></table>`;
 }
 function renderReport(){
