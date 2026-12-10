@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📘%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#F8FAFC">
-<title>Dept of Civil Eng: Lecturer Duty Register</title>
+<title>Lecturer Duty Register</title>
 <style>
 :root{--bg:#f3f5f2;--card:#fff;--ink:#1d2a26;--mute:#66736e;--line:#d6ddd8;--accent:#1f6f5c;--accent-ink:#fff;--warn:#b3402a;--soft:#e4efe9}
 @media (prefers-color-scheme:dark){:root{--bg:#141b18;--card:#1c2622;--ink:#e6eee9;--mute:#98a8a1;--line:#2d3b35;--accent:#58b99f;--accent-ink:#0f1a16;--warn:#ef8a74;--soft:#233a31}}
@@ -258,8 +258,8 @@ html.printing .pay{font-size:9.5px}
 <body>
 <header>
   <button id="themeBtn" type="button" class="themebtn" aria-label="Switch between light and dark mode"></button>
-  <h1>Department of Civil Engineering</h1>
-  <h3>Lecturer Duty Register</h3>
+  <h1>Lecturer Duty Register</h1>
+  <p>Record which lecturer took which theory class or lab, then pull a clean bill for each lecturer.</p>
   <p id="syncStat" style="margin-top:4px"></p>
 </header>
 <nav id="nav">
@@ -1089,6 +1089,7 @@ function sheet(rows,s,mo){
   colRows.forEach(l=>{let g=groups.find(x=>x.lab===l.lab);if(!g){g={lab:l.lab,cols:[]};groups.push(g)}const b=l.batch||"ALL";if(!g.cols.some(c=>c.b===b))g.cols.push({k:l.lab+"|"+b,b})});
   groups.forEach(g=>g.cols.sort((a,b)=>a.b.localeCompare(b.b)));
   if(!groups.length)groups.push({lab:null,cols:[{k:"",b:""}]});
+  groups.forEach(g=>g.cols.forEach(c=>{c.lab=g.lab}));
   const flat=groups.flatMap(g=>g.cols),n=flat.length;
   const L=g=>db.labs.find(x=>x.id===g.lab)||{name:"",code:""};
   const per=a=>[...new Set(a)].sort((x,y)=>x-y).join(",");
@@ -1101,15 +1102,15 @@ function sheet(rows,s,mo){
     return `<tr><td class="c">${i+1}</td><td class="c nw">${dshort(d)}</td>${cells}<td>${works.map(l=>esc(l.desc||"")).join("<br>")}</td><td class="c">${works.map(l=>per(l.periods||[])).join("<br>")}</td><td>${rem}</td></tr>`;
   }).join("");
   const mx=getSet("max"),sem=getSet("sem"),start=mo?mo+"-01":"";
-  const curOf=g=>lab.filter(l=>l.lab===g.lab).reduce((a,l)=>a+hrsOf(l),0);
-  const prevRows=g=>mo?db.logs.filter(l=>l.staff.includes(s)&&isH(l)&&l.lab===g.lab&&l.date<start&&(!sem||l.date>=sem+"-01")):[];
+  const curOf=g=>lab.filter(l=>l.lab===g.lab&&(l.batch||"ALL")===g.b).reduce((a,l)=>a+hrsOf(l),0);
+  const prevRows=g=>mo?db.logs.filter(l=>l.staff.includes(s)&&isH(l)&&l.lab===g.lab&&(l.batch||"ALL")===g.b&&l.date<start&&(!sem||l.date>=sem+"-01")):[];
   const prevOf=g=>prevRows(g).reduce((a,l)=>a+hrsOf(l),0);
   const maxOf=g=>{const v=L(g).max;return (v!==undefined&&v!=="")?nfmt(v):(mx===""?"":nfmt(mx))};
   const month=mo?MONTHS[+mo.slice(5)-1]+" "+mo.slice(0,4):"All months";
-  const foot=(t,fn)=>`<tr><td colspan="2" class="lbl">${t}</td>${groups.map(g=>`<td colspan="${g.cols.length}" class="c">${g.lab===null?"":fn(g)}</td>`).join("")}<td colspan="3"></td></tr>`;
+  const foot=(t,fn)=>`<tr><td colspan="2" class="lbl">${t}</td>${flat.map(c=>`<td class="c">${c.lab===null?"":fn(c)}</td>`).join("")}<td colspan="3"></td></tr>`;
   const cert="As per circular L1/23290/2017/DTE dt 22/06/2017 certified that the above guest faculty has engaged classroom works as well as other academic works on the days mentioned above, verified as per class log and subject logs. Also certified that particulars furnished by the faculty are correct and hence claim is justified.";
   const mname=k=>MONTHS[+k.slice(5)-1].slice(0,3)+" "+k.slice(0,4);
-  const note=`<b>How the previous hours were worked out</b> (shown on screen only, not printed)<br>Semester start month: ${sem?mname(sem):"not set, so all earlier months are counted"}${sem&&mo&&sem>=mo?` <b style="color:var(--warn)">This is the same as (or later than) the bill month, so earlier months are NOT counted. If this is not the first month of the semester, change the Semester start month above.</b>`:""}<br>`+groups.filter(g=>g.lab!==null).map(g=>{const by={};prevRows(g).forEach(l=>{const k=l.date.slice(0,7);by[k]=(by[k]||0)+hrsOf(l)});const parts=Object.keys(by).sort().map(k=>mname(k)+": "+nfmt(by[k]));return esc(L(g).name)+": "+(parts.length?parts.join(", "):"no earlier hours found")}).join("<br>");
+  const note=`<b>How the previous hours were worked out</b> (shown on screen only, not printed)<br>Semester start month: ${sem?mname(sem):"not set, so all earlier months are counted"}${sem&&mo&&sem>=mo?` <b style="color:var(--warn)">This is the same as (or later than) the bill month, so earlier months are NOT counted. If this is not the first month of the semester, change the Semester start month above.</b>`:""}<br>`+flat.filter(c=>c.lab!==null).map(g=>{const by={};prevRows(g).forEach(l=>{const k=l.date.slice(0,7);by[k]=(by[k]||0)+hrsOf(l)});const parts=Object.keys(by).sort().map(k=>mname(k)+": "+nfmt(by[k]));return esc(L(g).name)+(g.b&&g.b!=="ALL"?" ("+g.b.replace("BATCH-","Batch ")+")":"")+": "+(parts.length?parts.join(", "):"no earlier hours found")}).join("<br>");
   return `<div class="paper">
 <div class="bh">${esc(getSet("college")||"COLLEGE NAME")}</div>
 <div class="meta"><span>Statement of classes and academic work conducted by</span><span>Name: <b>${esc(nm(db.staff,s))}</b></span><span>Designation: <b>${esc(getSet("desig-"+s))}</b></span><span>Department: <b>${esc(getSet("dept","Civil Engineering"))}</b></span><span>During the month of <b>${month}</b></span></div>
