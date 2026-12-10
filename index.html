@@ -1085,8 +1085,10 @@ function sheet(rows,s,mo){
   const sem0=getSet("sem");
   const hist=mo?db.logs.filter(l=>l.staff.includes(s)&&isH(l)&&l.date.slice(0,7)<=mo&&(!sem0||l.date>=sem0+"-01")).sort((a,b)=>a.date.localeCompare(b.date)):[];
   const colRows=hist.length?hist:lab;
+  // a lab session for "All students" belongs to both batches
+  const bl=l=>{const b=l.batch||"ALL";if(b!=="ALL")return [b];const sub=db.labs.find(x=>x.id===l.lab);return (sub&&perBatch(sub,tType(l)))?["BATCH-1","BATCH-2"]:["ALL"]};
   const groups=[];
-  colRows.forEach(l=>{let g=groups.find(x=>x.lab===l.lab);if(!g){g={lab:l.lab,cols:[]};groups.push(g)}const b=l.batch||"ALL";if(!g.cols.some(c=>c.b===b))g.cols.push({k:l.lab+"|"+b,b})});
+  colRows.forEach(l=>{let g=groups.find(x=>x.lab===l.lab);if(!g){g={lab:l.lab,cols:[]};groups.push(g)}bl(l).forEach(b=>{if(!g.cols.some(c=>c.b===b))g.cols.push({k:l.lab+"|"+b,b})})});
   groups.forEach(g=>g.cols.sort((a,b)=>a.b.localeCompare(b.b)));
   if(!groups.length)groups.push({lab:null,cols:[{k:"",b:""}]});
   groups.forEach(g=>g.cols.forEach(c=>{c.lab=g.lab}));
@@ -1096,14 +1098,14 @@ function sheet(rows,s,mo){
   const dates=[...new Set(rows.filter(l=>tType(l)!=="special").map(l=>l.date))].sort();
   const body=dates.map((d,i)=>{
     const day=rows.filter(l=>l.date===d);
-    const cells=flat.map(c=>`<td class="c">${per(day.filter(l=>isT(l)&&(l.lab+"|"+(l.batch||"ALL"))===c.k).flatMap(l=>l.periods||[]))}</td>`).join("");
+    const cells=flat.map(c=>`<td class="c">${per(day.filter(l=>isT(l)&&l.lab===c.lab&&bl(l).includes(c.b)).flatMap(l=>l.periods||[]))}</td>`).join("");
     const works=day.filter(l=>tType(l)==="work");
     const rem=[...day.filter(l=>tType(l)==="remark").map(l=>l.desc||""),...day.filter(l=>isT(l)&&l.note).map(l=>l.note)].map(esc).join("; ");
     return `<tr><td class="c">${i+1}</td><td class="c nw">${dshort(d)}</td>${cells}<td>${works.map(l=>esc(l.desc||"")).join("<br>")}</td><td class="c">${works.map(l=>per(l.periods||[])).join("<br>")}</td><td>${rem}</td></tr>`;
   }).join("");
   const mx=getSet("max"),sem=getSet("sem"),start=mo?mo+"-01":"";
-  const curOf=g=>lab.filter(l=>l.lab===g.lab&&(l.batch||"ALL")===g.b).reduce((a,l)=>a+hrsOf(l),0);
-  const prevRows=g=>mo?db.logs.filter(l=>l.staff.includes(s)&&isH(l)&&l.lab===g.lab&&(l.batch||"ALL")===g.b&&l.date<start&&(!sem||l.date>=sem+"-01")):[];
+  const curOf=g=>lab.filter(l=>l.lab===g.lab&&bl(l).includes(g.b)).reduce((a,l)=>a+hrsOf(l),0);
+  const prevRows=g=>mo?db.logs.filter(l=>l.staff.includes(s)&&isH(l)&&l.lab===g.lab&&bl(l).includes(g.b)&&l.date<start&&(!sem||l.date>=sem+"-01")):[];
   const prevOf=g=>prevRows(g).reduce((a,l)=>a+hrsOf(l),0);
   const maxOf=g=>{const v=L(g).max;return (v!==undefined&&v!=="")?nfmt(v):(mx===""?"":nfmt(mx))};
   const month=mo?MONTHS[+mo.slice(5)-1]+" "+mo.slice(0,4):"All months";
